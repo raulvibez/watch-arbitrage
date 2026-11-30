@@ -1,0 +1,26 @@
+name: ingest-apify
+
+# Avvio MANUALE (per controllare la spesa Apify). Niente schedule di default:
+# 13 marche x 25 risultati = ~325 annunci = ~1,63$ a run.
+on:
+  workflow_dispatch: {}
+  # Per attivarlo in automatico, decommenta e regola (occhio al budget 5$/mese):
+  # schedule:
+  #   - cron: '0 6 * * 1'   # ogni lunedì alle 06:00 UTC
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: node scripts/ingest-apify.mjs
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          APIFY_ACTOR_ID: ${{ secrets.APIFY_ACTOR_ID }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          MAX_PER_BRAND: '25'
