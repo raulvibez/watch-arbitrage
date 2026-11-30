@@ -1,0 +1,17 @@
+{
+  "name": "watch-arbitrage",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Global Watch Arbitrage — comparazione prezzi e arbitraggio orologi di lusso (stack full-free)",
+  "scripts": {
+    "seed": "node scripts/seed.mjs",
+    "scrape": "node scripts/scrape.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.4"
+  },
+  "devDependencies": {
+    "playwright": "^1.47.2"
+  }
+}
