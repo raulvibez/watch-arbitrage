@@ -1,0 +1,22 @@
+name: ingest-ebay
+
+# Avvio MANUALE (controllo spesa). 13 marche x 20 = ~260 annunci eBay a run.
+on:
+  workflow_dispatch: {}
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: node scripts/ingest-ebay.mjs
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          MAX_PER_BRAND: '20'
+          EBAY_MARKET: 'ebay.com'
