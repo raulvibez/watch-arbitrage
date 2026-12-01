@@ -214,7 +214,7 @@
     </div>
     <div class="grid" id="grid"></div>
     <div class="footnote">
-      <b>Nota.</b> Catalogo alimentato da Chrono24 via Apify. Dove manca la foto reale compare un'illustrazione; "Vai all'annuncio" apre l'inserzione diretta quando disponibile.
+      <b>Nota.</b> Catalogo alimentato da Chrono24 via Apify. Il margine è il <b>profitto netto di rivendita</b>: prezzo Chrono24 meno 6,5% di commissione, meno il costo chiavi in mano. La % è il ROI sulla spesa.
     </div>
   </main>
 </div>
@@ -225,6 +225,7 @@
 /* ---------- Config ---------- */
 const EU=["IT","DE","FR","ES","MC","NL","BE","AT","PT","IE","FI","LU"];
 const VAT={IT:.22,DE:.19,FR:.20,ES:.21,CH:.081,GB:.20,US:0};
+const C24_FEE=0.065; // commissione venditore Chrono24 (privati 6,5%); modificabile
 const FX={EUR:1,USD:.92,CHF:1.06,GBP:1.17,JPY:.0061,HKD:.118,AED:.25,SGD:.68,CAD:.67,AUD:.60,SEK:.088,DKK:.134};
 const FLAG={IT:"🇮🇹",DE:"🇩🇪",FR:"🇫🇷",ES:"🇪🇸",CH:"🇨🇭",GB:"🇬🇧",US:"🇺🇸",JP:"🇯🇵",HK:"🇭🇰",AE:"🇦🇪",SG:"🇸🇬"};
 const BLACKLIST=["replica","clone","superclone","aaa","homage","omaggio","fake","style","tribute","mod","seiko mod","custom","aftermarket","franken","box only","solo scatola","papers only","solo garanzia","bracciale","cinturino","quadrante","lunetta","ghiera","movimento","ricambi","parts","non funzionante","for repair"];
@@ -232,7 +233,7 @@ const now=Date.now(), H=3600*1000;
 
 /* ---------- Dataset (seed di fallback; sostituito da /api/watches) ---------- */
 const DATA=[
- {id:1,brand:"Rolex",model:"Submariner Date",ref:"124060",year:2021,country:"DE",cur:"EUR",price:11200,type:"buy_now",fullSet:true,cert:true,platform:"Chrono24 Certified",media:12800,c24:13100,style:"diver",dial:"#0e1016",date:true,title:"Rolex Submariner 124060 full set"}
+ {id:1,brand:"Rolex",model:"Submariner Date",ref:"124060",year:2021,country:"DE",cur:"EUR",price:11200,type:"buy_now",fullSet:true,cert:true,platform:"Chrono24",media:12800,c24:13100,style:"diver",dial:"#0e1016",date:true,title:"Rolex Submariner 124060 full set"}
 ];
 
 /* ---------- Watch illustration (generic, no brand IP) ---------- */
@@ -298,7 +299,9 @@ function authStatus(w,m){const t=(w.title||"").toLowerCase();
   return{ok:true};}
 function marginOf(w,dest,m){const L=landed(w,dest),ref=refValue(w,m);
   const cost=(document.getElementById("regime").value==="b2b")?L.netB2B:L.total;
-  const eur=ref-cost,pct=ref?(eur/ref)*100:0;return{eur,pct,ref,L};}
+  const net=ref?Math.round(ref*(1-C24_FEE)):0;        // netto dopo commissione rivendita Chrono24
+  const eur=net-cost,pct=cost>0?(eur/cost)*100:0;     // profitto e ROI sulla spesa
+  return{eur,pct,ref,net,L};}
 const gClass=p=>p>=3?"g-pos":p>=-1?"g-mid":"g-neg";
 const gLabel=p=>p>=3?"Affare":p>=-1?"In linea":"Non conviene";
 const fmt=n=>"€"+Math.round(n).toLocaleString("it-IT");
@@ -349,7 +352,7 @@ function card(w,m,dest,mode){
     :`<div class="prow"><span class="k">${w.type==="auction_urgent"?"Offerta attuale":w.type==="auction_scheduled"?"Base d'asta":"Prezzo"}</span><span class="v num">${fmtOrig(priceBasis(w),w.cur)}</span></div>`;
   const foot=(w.type==="auction_urgent")?`<div class="countdown" data-ends="${now+w.endsIn}"><span class="dot"></span><span class="cd">--:--:--</span></div>`:"";
   const gc=gClass(m.pct),label=hidden?"Margine teorico":gLabel(m.pct);
-  const marginBlock=`<div class="marginbar ${gc}"><span class="lbl">${label} · margine</span><span class="val num">${m.eur>=0?"+":""}${fmt(m.eur)} · ${m.pct>=0?"+":""}${m.pct.toFixed(1)}%</span></div>`;
+  const marginBlock=`<div class="marginbar ${gc}"><span class="lbl">${label} · rivendita</span><span class="val num">${m.eur>=0?"+":""}${fmt(m.eur)} · ${m.pct>=0?"+":""}${m.pct.toFixed(1)}%</span></div>`;
   const media=w.img?`<img src="/api/image?url=${encodeURIComponent(w.img)}" alt="${w.brand} ${w.model}" loading="lazy" onerror="this.style.display='none'">`:watchSVG(w);
   el.innerHTML=`
     <div class="thumb">
@@ -382,7 +385,6 @@ function openModal(id,view){
   const m=marginOf(w,dest,mode),L=m.L,hidden=w.type==="hidden_bid";
   if(view==="specs"){
     const tipo={diver:"Sportivo · subacqueo",chrono:"Cronografo",dress:"Classico · dress",gmt:"GMT · travel",integrated:"Sportivo · bracciale integrato",pilot:"Pilot"}[w.style]||"—";
-    const cassa=w.gold?"Oro / acciaio-oro (indicativo)":"Acciaio (indicativo)";
     document.getElementById("modal").innerHTML=`
       <div class="mhead"><div><h2>${w.brand} ${w.model}</h2><div class="sub">ref. ${w.ref}${w.year?(" · "+w.year):""}</div></div><button class="mx" onclick="closeModal()">×</button></div>
       <div class="mbody">
@@ -407,10 +409,11 @@ function openModal(id,view){
     <div class="line"><span class="k">Dazi doganali UE (TARIC 9101/02)</span><span class="v num">${fmt(L.duty)}</span></div>
     <div class="line"><span class="k">IVA importazione (${Math.round(L.vat*100)}%)</span><span class="v num">${fmt(L.importVAT)}</span></div>`
     :`<div class="line"><span class="k">Dazi / IVA import</span><span class="v num">€0 · intra-UE</span></div>`}
-    <div class="line sum"><span class="k">Totale chiavi in mano</span><span class="v num">${fmt(L.total)}</span></div>
+    <div class="line sum"><span class="k">Totale chiavi in mano (acquisto)</span><span class="v num">${fmt(L.total)}</span></div>
     ${regime==="b2b"&&L.customs?`<div class="line"><span class="k">IVA import detraibile</span><span class="v num">− ${fmt(L.importVAT)}</span></div><div class="line"><span class="k">Costo netto imponibile B2B</span><span class="v num">${fmt(L.netB2B)}</span></div>`:''}
     <div class="line"><span class="k">${mode==="c24"?"Quotazione Chrono24":mode==="media"?"Media di mercato":"Riferimento (media/C24)"}</span><span class="v num">${fmt(m.ref)}</span></div>
-    <div class="line sum"><span class="k">Margine netto finale</span><span class="v num" style="color:${m.pct>=3?'var(--emerald)':m.pct>=-1?'var(--amber)':'var(--red)'}">${m.eur>=0?'+':''}${fmt(m.eur)} · ${m.pct>=0?'+':''}${m.pct.toFixed(1)}%</span></div>`;
+    <div class="line"><span class="k">Netto rivendita Chrono24 (−6,5%)</span><span class="v num">${fmt(m.net)}</span></div>
+    <div class="line sum"><span class="k">Margine di rivendita (ROI)</span><span class="v num" style="color:${m.pct>=3?'var(--emerald)':m.pct>=-1?'var(--amber)':'var(--red)'}">${m.eur>=0?'+':''}${fmt(m.eur)} · ${m.pct>=0?'+':''}${m.pct.toFixed(1)}%</span></div>`;
   let maxbid="";
   if(hidden){maxbid=`<div class="maxbid"><h3>Calcolatore Max Hammer Bid</h3>
     <p class="mh-note">Offerta massima sul martello per restare in profitto, al netto di premium, IVA e dazi.</p>
@@ -424,7 +427,7 @@ function openModal(id,view){
   document.getElementById("ov").classList.add("open");
   if(hidden){const range=document.getElementById("mbRange");
     const calc=()=>{const mm=parseInt(range.value)/100;document.getElementById("mbPct").textContent=range.value+"%";
-      const target=m.ref*(1-mm),prem=w.premium||0;let Hb;
+      const target=m.ref*(1-C24_FEE)*(1-mm),prem=w.premium||0;let Hb;
       if(L.customs){Hb=(target/(1+L.vat)-L.shipping-L.clearance-L.duty)/(1+prem);}else{Hb=(target-L.shipping)/(1+prem);}
       document.getElementById("mbVal").textContent=fmt(Math.max(0,Hb));};
     range.oninput=calc;calc();}}
