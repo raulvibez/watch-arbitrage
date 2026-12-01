@@ -88,6 +88,7 @@
   .g-pos{background:var(--emerald-dim);color:var(--emerald)}
   .g-mid{background:var(--amber-dim);color:var(--amber)}
   .g-neg{background:var(--red-dim);color:var(--red)}
+  .g-na{background:#161a24;color:var(--muted);border:1px dashed var(--line);cursor:pointer}
   .wfoot{display:flex;gap:8px;margin-top:2px}
   .btn{flex:1;text-align:center;padding:8px;border-radius:8px;font-size:11.5px;cursor:pointer;border:1px solid var(--line);
     background:var(--card-2);color:var(--txt);text-decoration:none;font-weight:500;transition:.15s}
@@ -214,7 +215,7 @@
     </div>
     <div class="grid" id="grid"></div>
     <div class="footnote">
-      <b>Nota.</b> Catalogo alimentato da Chrono24 via Apify. Il margine è il <b>profitto netto di rivendita</b>: prezzo Chrono24 meno 6,5% di commissione, meno il costo chiavi in mano. La % è il ROI sulla spesa.
+      <b>Dati live.</b> Gli annunci arrivano dal feed <code>/api/watches</code> (Apify → Supabase) e vengono mostrati solo quelli con <b>link diretto</b> all'inserzione. Quando per una referenza non si trova la media Chrono24, la card segnala <b>"Media C24 non trovata"</b>: apri i Costi, inserisci il prezzo medio a mano e il margine si ricalcola. Immagini via proxy <code>/api/image</code>; cambi valuta live da Frankfurter.
     </div>
   </main>
 </div>
@@ -231,9 +232,46 @@ const FLAG={IT:"🇮🇹",DE:"🇩🇪",FR:"🇫🇷",ES:"🇪🇸",CH:"🇨🇭
 const BLACKLIST=["replica","clone","superclone","aaa","homage","omaggio","fake","style","tribute","mod","seiko mod","custom","aftermarket","franken","box only","solo scatola","papers only","solo garanzia","bracciale","cinturino","quadrante","lunetta","ghiera","movimento","ricambi","parts","non funzionante","for repair"];
 const now=Date.now(), H=3600*1000;
 
-/* ---------- Dataset (seed di fallback; sostituito da /api/watches) ---------- */
+/* ---------- Dataset (mock). Add real photos by setting img:"https://…" ---------- */
 const DATA=[
- {id:1,brand:"Rolex",model:"Submariner Date",ref:"124060",year:2021,country:"DE",cur:"EUR",price:11200,type:"buy_now",fullSet:true,cert:true,platform:"Chrono24",media:12800,c24:13100,style:"diver",dial:"#0e1016",date:true,title:"Rolex Submariner 124060 full set"}
+ {id:1,brand:"Rolex",model:"Submariner Date",ref:"124060",year:2021,country:"DE",cur:"EUR",price:11200,type:"buy_now",fullSet:true,cert:true,platform:"Chrono24 Certified",media:12800,c24:13100,style:"diver",dial:"#0e1016",date:true,title:"Rolex Submariner 124060 full set"},
+ {id:2,brand:"Rolex",model:"GMT-Master II Pepsi",ref:"126710BLRO",year:2022,country:"JP",cur:"JPY",price:2050000,type:"buy_now",fullSet:true,cert:false,platform:"JackRoad",media:17500,c24:18200,style:"gmt",dial:"#0d0f16",date:true,title:"Rolex GMT Master II Pepsi"},
+ {id:3,brand:"Omega",model:"Speedmaster Moonwatch",ref:"310.30.42",year:2023,country:"US",cur:"USD",price:5200,type:"buy_now",fullSet:true,cert:false,platform:"Jomashop",media:5600,c24:5800,style:"chrono",dial:"#0b0d12",title:"Omega Speedmaster Professional"},
+ {id:4,brand:"Tudor",model:"Black Bay 58",ref:"79030N",year:2022,country:"IT",cur:"EUR",price:2900,type:"buy_now",fullSet:true,cert:true,platform:"Chrono24 Certified",media:3100,c24:3150,style:"diver",dial:"#15213a",title:"Tudor Black Bay 58 navy full set"},
+ {id:5,brand:"Grand Seiko",model:"Snowflake",ref:"SBGA413",year:2022,country:"JP",cur:"JPY",price:480000,type:"buy_now",fullSet:true,cert:false,platform:"Komehyo",media:4200,c24:4300,style:"dress",dial:"#e9edf2",title:"Grand Seiko Snowflake SBGA413"},
+ {id:6,brand:"Patek Philippe",model:"Nautilus",ref:"5711/1A-010",year:2019,country:"CH",cur:"CHF",price:85000,type:"auction_scheduled",premium:.20,fullSet:true,cert:true,platform:"Phillips",media:92000,c24:95000,endsIn:72*H,style:"integrated",dial:"#163a78",date:true,title:"Patek Philippe Nautilus 5711 blue"},
+ {id:7,brand:"Audemars Piguet",model:"Royal Oak",ref:"15500ST",year:2021,country:"GB",cur:"GBP",price:28000,type:"buy_now",fullSet:true,cert:true,platform:"Watchfinder",media:32000,c24:33000,style:"integrated",dial:"#1a2a4a",date:true,title:"Audemars Piguet Royal Oak 15500ST"},
+ {id:8,brand:"Cartier",model:"Santos Large",ref:"WSSA0018",year:2020,country:"FR",cur:"EUR",price:5100,type:"auction_urgent",premium:.25,currentBid:5100,fullSet:false,cert:true,platform:"Cambi Casa d'Aste",media:6200,c24:6400,endsIn:4.4*H,style:"dress",dial:"#eef0f3",date:true,title:"Cartier Santos Large WSSA0018"},
+ {id:9,brand:"Omega",model:"Seamaster 300 Bronze",ref:"234.92.41",year:2023,country:"SG",cur:"SGD",price:9500,type:"auction_urgent",premium:.20,currentBid:9500,fullSet:true,cert:false,platform:"Invaluable",media:6500,c24:6600,endsIn:0.7*H,style:"diver",dial:"#0f2a24",gold:true,title:"Omega Seamaster 300 bronze"},
+ {id:10,brand:"Rolex",model:"Daytona",ref:"116500LN",year:2020,country:"HK",cur:"HKD",price:0,type:"hidden_bid",premium:.22,estMin:26000,estMax:30000,bidCount:14,reserve:true,fullSet:true,cert:true,platform:"Sotheby's",media:28000,c24:29000,style:"chrono",dial:"#eef0f3",title:"Rolex Daytona 116500LN white dial"},
+ {id:11,brand:"Audemars Piguet",model:"Royal Oak Offshore",ref:"26470ST",year:2018,country:"CH",cur:"CHF",price:0,type:"hidden_bid",premium:.22,estMin:18000,estMax:22000,bidCount:8,reserve:false,fullSet:false,cert:true,platform:"Ineichen Zurich",media:24000,c24:25000,style:"chrono",dial:"#11151f",date:true,title:"AP Royal Oak Offshore 26470ST"},
+ {id:12,brand:"Panerai",model:"Luminor Marina",ref:"PAM01312",year:2021,country:"AE",cur:"AED",price:32000,type:"buy_now",fullSet:true,cert:false,platform:"Momentum Dubai",media:7800,c24:8000,style:"pilot",dial:"#0e1016",date:true,title:"Panerai Luminor Marina PAM01312"},
+ {id:13,brand:"IWC",model:"Portugieser Chrono",ref:"IW500712",year:2020,country:"DE",cur:"EUR",price:9800,type:"auction_scheduled",premium:.22,fullSet:true,cert:true,platform:"Dr. Crott",media:9500,c24:9700,endsIn:120*H,style:"chrono",dial:"#eef0f3",title:"IWC Portugieser Chronograph"},
+ {id:14,brand:"Jaeger-LeCoultre",model:"Reverso Classic",ref:"Q3858520",year:2019,country:"IT",cur:"EUR",price:6500,type:"buy_now",fullSet:true,cert:false,platform:"Subito.it",media:7000,c24:7100,style:"dress",dial:"#eceff3",title:"Jaeger-LeCoultre Reverso Classic"},
+ {id:15,brand:"Rolex",model:"Submariner (replica)",ref:"AAA",year:2022,country:"US",cur:"USD",price:450,type:"buy_now",fullSet:false,cert:false,platform:"eBay",media:12800,c24:13100,style:"diver",dial:"#0e1016",title:"Rolex Submariner AAA replica super clone"},
+ {id:16,brand:"Rolex",model:"GMT box only",ref:"1675",year:1975,country:"GB",cur:"GBP",price:700,type:"buy_now",fullSet:false,cert:false,platform:"eBay",media:16000,c24:16500,style:"gmt",dial:"#0e1016",title:"Rolex 1675 box only solo scatola papers only"},
+ {id:17,brand:"Rolex",model:"Datejust 41",ref:"126334",year:2021,country:"DE",cur:"EUR",price:9300,type:"buy_now",fullSet:true,cert:true,platform:"Bucherer CPO",media:10200,c24:10400,style:"dress",dial:"#0a2a52",gold:true,date:true,title:"Rolex Datejust 41 126334 blue"},
+ {id:18,brand:"Rolex",model:"Explorer II Polar",ref:"226570",year:2022,country:"GB",cur:"GBP",price:8400,type:"buy_now",fullSet:true,cert:false,platform:"Subdial",media:9100,c24:9300,style:"gmt",dial:"#eef1f5",date:true,title:"Rolex Explorer II 226570 polar"},
+ {id:19,brand:"Rolex",model:"Sky-Dweller",ref:"326934",year:2021,country:"IT",cur:"EUR",price:15800,type:"auction_scheduled",premium:.18,fullSet:true,cert:true,platform:"Finarte",media:16500,c24:16900,endsIn:52*H,style:"dress",dial:"#1a1d26",date:true,title:"Rolex Sky-Dweller 326934"},
+ {id:20,brand:"Omega",model:"Seamaster Diver 300M",ref:"210.30.42",year:2022,country:"FR",cur:"EUR",price:4200,type:"buy_now",fullSet:true,cert:true,platform:"Chrono24 Certified",media:4700,c24:4800,style:"diver",dial:"#0b2e55",date:true,title:"Omega Seamaster Diver 300M"},
+ {id:21,brand:"Omega",model:"Constellation",ref:"131.20.41",year:2021,country:"US",cur:"USD",price:3800,type:"buy_now",fullSet:false,cert:false,platform:"Crown & Caliber",media:4200,c24:4300,style:"dress",dial:"#1a1d26",date:true,title:"Omega Constellation 41"},
+ {id:22,brand:"Patek Philippe",model:"Aquanaut",ref:"5167A-001",year:2020,country:"CH",cur:"CHF",price:42000,type:"buy_now",fullSet:true,cert:true,platform:"The 1916 Company",media:46000,c24:47000,style:"integrated",dial:"#13171f",date:true,title:"Patek Philippe Aquanaut 5167A"},
+ {id:23,brand:"Patek Philippe",model:"Calatrava",ref:"5227G",year:2019,country:"HK",cur:"HKD",price:290000,type:"buy_now",fullSet:true,cert:false,platform:"Wristcheck",media:33000,c24:34000,style:"dress",dial:"#f3f4f6",date:true,title:"Patek Philippe Calatrava 5227G"},
+ {id:24,brand:"Audemars Piguet",model:"Royal Oak Chrono",ref:"26331ST",year:2020,country:"JP",cur:"JPY",price:6200000,type:"auction_urgent",premium:.20,currentBid:6200000,fullSet:true,cert:false,platform:"Yahoo! Japan Auctions",media:44000,c24:45000,endsIn:5.2*H,style:"chrono",dial:"#1a2a4a",date:true,title:"AP Royal Oak Chronograph 26331ST"},
+ {id:25,brand:"Vacheron Constantin",model:"Overseas",ref:"4500V",year:2021,country:"CH",cur:"CHF",price:21000,type:"buy_now",fullSet:true,cert:true,platform:"A Collected Man",media:23500,c24:24000,style:"integrated",dial:"#13407a",date:true,title:"Vacheron Constantin Overseas 4500V"},
+ {id:26,brand:"A. Lange & Söhne",model:"Lange 1",ref:"191.032",year:2019,country:"DE",cur:"EUR",price:0,type:"hidden_bid",premium:.20,estMin:28000,estMax:34000,bidCount:11,reserve:true,fullSet:true,cert:true,platform:"Dr. Crott",media:36000,c24:37000,style:"dress",dial:"#efe9da",date:true,title:"A. Lange Söhne Lange 1 191.032"},
+ {id:27,brand:"Cartier",model:"Tank Must",ref:"WSTA0041",year:2022,country:"FR",cur:"EUR",price:2600,type:"buy_now",fullSet:true,cert:false,platform:"Vestiaire Collective",media:3000,c24:3050,style:"dress",dial:"#e9ecf1",title:"Cartier Tank Must WSTA0041"},
+ {id:28,brand:"IWC",model:"Pilot Mark XX",ref:"IW328201",year:2023,country:"DE",cur:"EUR",price:4100,type:"buy_now",fullSet:true,cert:true,platform:"Chronext",media:4500,c24:4600,style:"pilot",dial:"#0a1020",date:true,title:"IWC Pilot Mark XX IW328201"},
+ {id:29,brand:"Panerai",model:"Submersible",ref:"PAM00973",year:2021,country:"AE",cur:"AED",price:36000,type:"auction_scheduled",premium:.20,fullSet:true,cert:false,platform:"Luxury Souq",media:9200,c24:9400,endsIn:96*H,style:"diver",dial:"#0f2a1f",date:true,title:"Panerai Submersible PAM00973"},
+ {id:30,brand:"Tudor",model:"Pelagos",ref:"25600TN",year:2021,country:"GB",cur:"GBP",price:3400,type:"buy_now",fullSet:true,cert:true,platform:"Watchfinder",media:3900,c24:4000,style:"diver",dial:"#0d1a30",date:true,title:"Tudor Pelagos 25600TN"},
+ {id:31,brand:"Breitling",model:"Navitimer B01",ref:"AB0138",year:2022,country:"US",cur:"USD",price:6400,type:"buy_now",fullSet:true,cert:false,platform:"Bob's Watches",media:7000,c24:7100,style:"chrono",dial:"#0a0c12",date:true,title:"Breitling Navitimer B01 46"},
+ {id:32,brand:"TAG Heuer",model:"Carrera",ref:"CBN2A1B",year:2021,country:"IT",cur:"EUR",price:3900,type:"buy_now",fullSet:false,cert:false,platform:"Subito.it",media:4200,c24:4250,style:"chrono",dial:"#0d1016",date:true,title:"TAG Heuer Carrera CBN2A1B"},
+ {id:33,brand:"Grand Seiko",model:"Elegance SBGW231",ref:"SBGW231",year:2020,country:"JP",cur:"JPY",price:330000,type:"buy_now",fullSet:true,cert:false,platform:"Quark",media:3100,c24:3200,style:"dress",dial:"#f4f5f7",title:"Grand Seiko SBGW231"},
+ {id:34,brand:"Zenith",model:"Chronomaster Sport",ref:"03.3100",year:2022,country:"CH",cur:"CHF",price:8200,type:"auction_urgent",premium:.18,currentBid:8200,fullSet:true,cert:true,platform:"Ineichen Zurich",media:9000,c24:9200,endsIn:2.1*H,style:"chrono",dial:"#eef0f3",date:true,title:"Zenith Chronomaster Sport"},
+ {id:35,brand:"Hublot",model:"Big Bang",ref:"301.SX",year:2019,country:"AE",cur:"AED",price:42000,type:"buy_now",fullSet:false,cert:false,platform:"Momentum Dubai",media:10500,c24:10700,style:"chrono",dial:"#0a0c12",date:true,title:"Hublot Big Bang 44"},
+ {id:36,brand:"Jaeger-LeCoultre",model:"Master Control",ref:"Q1548530",year:2021,country:"IT",cur:"EUR",price:5600,type:"buy_now",fullSet:true,cert:true,platform:"Chrono24 Certified",media:6200,c24:6300,style:"dress",dial:"#e9e4d6",date:true,title:"Jaeger-LeCoultre Master Control"},
+ {id:37,brand:"Omega",model:"Seamaster (parts)",ref:"-",year:1968,country:"US",cur:"USD",price:180,type:"buy_now",fullSet:false,cert:false,platform:"eBay",media:3200,c24:3300,style:"dress",dial:"#1a1d26",title:"Omega Seamaster movimento ricambi parts for repair"},
+ {id:38,brand:"Rolex",model:"Datejust (homage)",ref:"-",year:2023,country:"HK",cur:"HKD",price:900,type:"buy_now",fullSet:false,cert:false,platform:"eBay",media:9000,c24:9200,style:"dress",dial:"#0a2a52",title:"Datejust homage custom aftermarket mod"}
 ];
 
 /* ---------- Watch illustration (generic, no brand IP) ---------- */
@@ -246,20 +284,25 @@ function watchSVG(w){
   const dial=w.dial||"#12151d", bezel=w.bezel||(gold?"#b9972f":"#2b3140");
   const fg=isLight(dial)?"#2a2f3a":"#d7dae0", acc=gold?"#caa23a":"#cdd2da";
   const strap=w.style==="dress"?"#4a3526":"#394049", strapE=w.style==="dress"?"#2f2015":"#272c34";
+  // markers
   let marks="";
   for(let i=0;i<12;i++){const d=i*30;const[a1,b1]=pt(cx,cy,37,d);const[a2,b2]=pt(cx,cy,32,d);
     marks+=`<line x1="${a1.toFixed(1)}" y1="${b1.toFixed(1)}" x2="${a2.toFixed(1)}" y2="${b2.toFixed(1)}" stroke="${fg}" stroke-width="${i%3===0?2.2:1.1}" stroke-linecap="round"/>`;}
+  // hands 10:10
   const[hx,hy]=pt(cx,cy,22,300);const[mx,my]=pt(cx,cy,31,60);
   let hands=`<line x1="${cx}" y1="${cy}" x2="${hx.toFixed(1)}" y2="${hy.toFixed(1)}" stroke="${fg}" stroke-width="3.4" stroke-linecap="round"/>
     <line x1="${cx}" y1="${cy}" x2="${mx.toFixed(1)}" y2="${my.toFixed(1)}" stroke="${fg}" stroke-width="2.4" stroke-linecap="round"/>`;
   const[sx,sy]=pt(cx,cy,33,200);hands+=`<line x1="${cx}" y1="${cy}" x2="${sx.toFixed(1)}" y2="${sy.toFixed(1)}" stroke="${acc}" stroke-width="1" stroke-linecap="round"/>`;
+  // complications
   let comp="";
   if(w.style==="chrono"){[[cx,cy+16],[cx-16,cy],[cx+16,cy]].forEach(([x,y])=>{comp+=`<circle cx="${x}" cy="${y}" r="7" fill="none" stroke="${fg}" stroke-width="1" opacity=".7"/>`;});}
   if(w.date){const[dx,dy]=pt(cx,cy,30,90);comp+=`<rect x="${(dx-5).toFixed(1)}" y="${(dy-4).toFixed(1)}" width="10" height="8" rx="1.5" fill="${isLight(dial)?'#ffffff':'#e9edf2'}" stroke="${caseE}" stroke-width=".6"/>`;}
+  // bezel extras
   let bez="";
   if(w.style==="diver"||w.style==="gmt"){bez=`<circle cx="${cx}" cy="${cy}" r="46" fill="none" stroke="${w.style==='gmt'?'#2e4a7a':bezel}" stroke-width="7"/>`;
     const[px,py]=pt(cx,cy,46,0);bez+=`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="2.3" fill="${acc}"/>`;}
   else {bez=`<circle cx="${cx}" cy="${cy}" r="46" fill="none" stroke="${bezel}" stroke-width="5"/>`;}
+  // crown
   const[crx,cry]=pt(cx,cy,49,90);
   return `<svg viewBox="0 0 170 134" xmlns="http://www.w3.org/2000/svg">
     <rect x="${cx-11}" y="4" width="22" height="30" rx="6" fill="${strap}" stroke="${strapE}"/>
@@ -297,19 +340,62 @@ function authStatus(w,m){const t=(w.title||"").toLowerCase();
   const ref=refValue(w,m),p=toEUR(priceBasis(w),w.cur);
   if(ref&&p>0&&p<ref*0.30)return{ok:false};
   return{ok:true};}
-function marginOf(w,dest,m){const L=landed(w,dest),ref=refValue(w,m);
+function marginOf(w,dest,m){const L=landed(w,dest);
   const cost=(document.getElementById("regime").value==="b2b")?L.netB2B:L.total;
-  const net=ref?Math.round(ref*(1-C24_FEE)):0;        // netto dopo commissione rivendita Chrono24
-  const eur=net-cost,pct=cost>0?(eur/cost)*100:0;     // profitto e ROI sulla spesa
-  return{eur,pct,ref,net,L};}
+  const ov=getOverride(w);
+  let ref=(ov.avg!=null&&ov.avg>0)?ov.avg:refValue(w,m);
+  ref=(ref&&ref>0)?ref:0;
+  if(!ref) return {noRef:true,ref:0,net:0,eur:0,pct:0,cost,L};   // nessuna media: niente margine fittizio
+  const net=Math.round(ref*(1-C24_FEE));                         // netto dopo commissione rivendita Chrono24
+  const eur=net-cost,pct=cost>0?(eur/cost)*100:0;                // profitto e ROI sulla spesa
+  return{noRef:false,eur,pct,ref,net,cost,L};}
 const gClass=p=>p>=3?"g-pos":p>=-1?"g-mid":"g-neg";
 const gLabel=p=>p>=3?"Affare":p>=-1?"In linea":"Non conviene";
 const fmt=n=>"€"+Math.round(n).toLocaleString("it-IT");
 const fmtOrig=(a,c)=>((c==="JPY"||c==="HKD")?Math.round(a).toLocaleString("it-IT"):a.toLocaleString("it-IT"))+" "+c;
-const c24url=w=>`https://www.chrono24.it/search/index.htm?query=${encodeURIComponent((w.brand+" "+w.model+" "+w.ref).replace(/[()]/g,"").trim())}`;
+/* ---------- Referenza: estrazione dal titolo + stima da modello ---------- */
+function refFromText(txt){
+  if(!txt) return null;
+  let S=(" "+txt+" ").toUpperCase().replace(/,/g," ").replace(/\b\d{1,2}\s?MM\b/g," ");
+  let m;
+  if(m=S.match(/\bQ\d{6,7}\b/)) return m[0];                          // JLC Q3858520
+  if(m=S.match(/\bIW\d{6}\b/)) return m[0];                           // IWC IW500712
+  if(m=S.match(/\bPAM\s?0?\d{3,5}\b/)) return m[0].replace(/\s/g,""); // Panerai PAM01312
+  if(m=S.match(/\b\d{3}\.\d{2}\.\d{2}(?:\.\d{2}){0,2}\b/)) return m[0];// Omega 310.30.42
+  if(m=S.match(/\b\d{4,5}\/\d[A-Z]{0,2}(?:-\d{3})?\b/)) return m[0];  // Patek 5711/1A-010
+  if(m=S.match(/\b[A-Z]{2,4}\d{4,6}\b/)) return m[0];                 // Cartier WSSA0018, Breitling AB0138
+  if(m=S.match(/\b\d{4,6}[A-Z]{1,5}\b/)) return m[0];                 // 116500LN, 15500ST, 8638SA
+  if(m=S.match(/\b\d{4,5}[A-Z]\b/)) return m[0];                      // Patek 5227G, 5167A
+  if(m=S.match(/\b\d{5,6}\b/)) return m[0];                           // 124060, 126334
+  const all=S.match(/\b\d{4}\b/g)||[];
+  for(const n of all){const y=+n; if(y<1900||y>2099) return n;}       // 4 cifre non-anno (1675, 5402)
+  return null;
+}
+const REF_GUESS=[
+  [/lady.?datejust.*\b26\b/i,"6917"],[/datejust.*\b36\b/i,"16234"],[/datejust.*\b41\b/i,"126334"],
+  [/submariner.*(no date|\bnon? data\b)/i,"124060"],[/submariner/i,"126610LN"],[/gmt.?master ii/i,"126710"],
+  [/daytona/i,"116500LN"],[/explorer ii/i,"226570"],[/sky.?dweller/i,"326934"],[/speedmaster/i,"310.30.42"],
+  [/seamaster.*300/i,"210.30.42"],[/royal oak offshore/i,"26470ST"],[/royal oak/i,"15500ST"],
+  [/nautilus/i,"5711/1A"],[/aquanaut/i,"5167A"],[/reverso/i,"Q3858520"],[/black bay.*58/i,"79030N"]
+];
+function guessRef(w){const t=((w.brand||"")+" "+(w.model||"")+" "+(w.title||"")).toLowerCase();
+  for(const[re,ref]of REF_GUESS) if(re.test(t)) return ref; return null;}
+function extractRef(w){
+  const raw=(w.ref||"").trim();
+  if(raw&&raw!=="-"&&raw.length>=3) return {ref:raw,est:false};
+  const fromT=refFromText(w.title||w.model); if(fromT) return {ref:fromT,est:false};
+  const g=guessRef(w); if(g) return {ref:g,est:true};
+  return {ref:null,est:false};
+}
+/* ---------- Override manuali (referenza / prezzo medio) salvati nel browser ---------- */
+const ovKey=w=>"hd_ov_"+(w.id!=null?w.id:((w.brand||"")+"|"+(w.model||"")+"|"+(w.ref||"")+"|"+(w.platform||"")));
+function getOverride(w){try{return JSON.parse(localStorage.getItem(ovKey(w)))||{};}catch(e){return{};}}
+function setOverride(w,o){try{const cur=getOverride(w);localStorage.setItem(ovKey(w),JSON.stringify({...cur,...o}));}catch(e){}}
+
+const c24url=w=>{const r=extractRef(w);return `https://www.chrono24.it/search/index.htm?query=${encodeURIComponent((w.brand+" "+w.model+" "+(r.ref||"")).replace(/[()]/g,"").trim())}`;};
 
 /* ---------- State ---------- */
-let activeTab="buy_now";
+let activeTab="auction_urgent";
 const TABS=[{id:"auction_urgent",label:"Aste in scadenza"},{id:"auction_scheduled",label:"Altre aste attive"},{id:"buy_now",label:"Acquisto diretto"},{id:"hidden_bid",label:"Offerte nascoste"}];
 const selectedBrands=new Set();
 const visibleFor=t=>{const m=document.getElementById("ref").value;return DATA.filter(w=>w.type===t&&authStatus(w,m).ok);};
@@ -333,13 +419,20 @@ function renderGrid(){
   const minM=parseFloat(document.getElementById("fMinMargin").value),sort=document.getElementById("fSort").value;
   let items=visibleFor(activeTab).map(w=>({w,m:marginOf(w,dest,mode)}));
   items=items.filter(({w,m})=>{
-    if(q&&!(w.ref.toLowerCase().includes(q)||w.model.toLowerCase().includes(q)||w.brand.toLowerCase().includes(q)))return false;
+    if(!w.url)return false; // mostra solo annunci con link diretto all'inserzione
+    if(q){const rr=(getOverride(w).ref||extractRef(w).ref||w.ref||"").toLowerCase();
+      if(!(rr.includes(q)||(w.model||"").toLowerCase().includes(q)||(w.brand||"").toLowerCase().includes(q)))return false;}
     if(fCert&&!w.cert)return false; if(fFull&&!w.fullSet)return false; if(fPos&&m.eur<=0)return false;
     if(prov==="eu"&&!isEU(w.country))return false; if(prov==="extra"&&isEU(w.country))return false;
     if(selectedBrands.size&&!selectedBrands.has(w.brand))return false;
     if(!isNaN(budget)&&m.L.total>budget)return false; if(!isNaN(minM)&&m.pct<minM)return false; return true;});
-  items.sort((a,b)=>{if(sort==="margin_pct")return b.m.pct-a.m.pct;if(sort==="margin_eur")return b.m.eur-a.m.eur;
-    if(sort==="price_asc")return a.m.L.total-b.m.L.total;if(sort==="deadline")return (a.w.endsIn||9e15)-(b.w.endsIn||9e15);return 0;});
+  items.sort((a,b)=>{
+    if(sort==="margin_pct"||sort==="margin_eur"){ if(a.m.noRef!==b.m.noRef) return a.m.noRef?1:-1; } // senza media in fondo
+    if(sort==="margin_pct")return b.m.pct-a.m.pct;
+    if(sort==="margin_eur")return b.m.eur-a.m.eur;
+    if(sort==="price_asc")return a.m.L.total-b.m.L.total;
+    if(sort==="deadline")return (a.w.endsIn||9e15)-(b.w.endsIn||9e15);
+    return 0;});
   document.getElementById("resultCount").textContent=`${items.length} ${items.length===1?"risultato":"risultati"}`;
   const grid=document.getElementById("grid");
   if(!items.length){grid.innerHTML=`<div class="empty" style="grid-column:1/-1"><div class="mono">∅</div><p>Nessun orologio con questi filtri.</p></div>`;return;}
@@ -348,18 +441,25 @@ function renderGrid(){
 function card(w,m,dest,mode){
   const el=document.createElement("div");el.className="wcard";const hidden=w.type==="hidden_bid";
   const link=w.url||c24url(w);
+  const ri=extractRef(w),ovr=getOverride(w),refStr=ovr.ref||ri.ref;
+  const refDisp=refStr?(((ri.est&&!ovr.ref)?"ref. stimata ":"ref. ")+refStr):"ref. n/d";
   const priceLine=hidden?`<div class="estrow"><span>Stima casa: <b class="num">${fmt(toEUR(w.estMin,w.cur))} – ${fmt(toEUR(w.estMax,w.cur))}</b></span><span>Offerte: ${w.bidCount} · Riserva ${w.reserve?"raggiunta":"non raggiunta"}</span></div>`
     :`<div class="prow"><span class="k">${w.type==="auction_urgent"?"Offerta attuale":w.type==="auction_scheduled"?"Base d'asta":"Prezzo"}</span><span class="v num">${fmtOrig(priceBasis(w),w.cur)}</span></div>`;
   const foot=(w.type==="auction_urgent")?`<div class="countdown" data-ends="${now+w.endsIn}"><span class="dot"></span><span class="cd">--:--:--</span></div>`:"";
-  const gc=gClass(m.pct),label=hidden?"Margine teorico":gLabel(m.pct);
-  const marginBlock=`<div class="marginbar ${gc}"><span class="lbl">${label} · rivendita</span><span class="val num">${m.eur>=0?"+":""}${fmt(m.eur)} · ${m.pct>=0?"+":""}${m.pct.toFixed(1)}%</span></div>`;
+  let marginBlock;
+  if(m.noRef){
+    marginBlock=`<div class="marginbar g-na" data-detail="${w.id}"><span class="lbl">Media C24 non trovata</span><span class="val" style="font-size:12px">imposta prezzo →</span></div>`;
+  }else{
+    const gc=gClass(m.pct),label=hidden?"Margine teorico":gLabel(m.pct);
+    marginBlock=`<div class="marginbar ${gc}"><span class="lbl">${label} · margine</span><span class="val num">${m.eur>=0?"+":""}${fmt(m.eur)} · ${m.pct>=0?"+":""}${m.pct.toFixed(1)}%</span></div>`;
+  }
   const media=w.img?`<img src="/api/image?url=${encodeURIComponent(w.img)}" alt="${w.brand} ${w.model}" loading="lazy" onerror="this.style.display='none'">`:watchSVG(w);
   el.innerHTML=`
     <div class="thumb">
       <span class="badge plat">${w.platform}</span>
       ${w.cert?'<span class="badge cert">Autenticità ✓</span>':''}
       ${media}
-      <span class="ref num">ref. ${w.ref}</span>
+      <span class="ref num">${refDisp}</span>
     </div>
     <div class="wbody">
       <div class="wtitle"><span class="bm">${w.brand} ${w.model}</span><span class="yr num">${w.year||''}</span></div>
@@ -383,24 +483,42 @@ function openModal(id,view){
   const w=DATA.find(x=>x.id===id);
   const dest=document.getElementById("dest").value,mode=document.getElementById("ref").value,regime=document.getElementById("regime").value;
   const m=marginOf(w,dest,mode),L=m.L,hidden=w.type==="hidden_bid";
+  const ri=extractRef(w),ovr=getOverride(w),refStr=ovr.ref||ri.ref||"n/d",refEst=ri.est&&!ovr.ref;
   if(view==="specs"){
     const tipo={diver:"Sportivo · subacqueo",chrono:"Cronografo",dress:"Classico · dress",gmt:"GMT · travel",integrated:"Sportivo · bracciale integrato",pilot:"Pilot"}[w.style]||"—";
+    const cassa=w.gold?"Oro / acciaio-oro (indicativo)":"Acciaio (indicativo)";
     document.getElementById("modal").innerHTML=`
-      <div class="mhead"><div><h2>${w.brand} ${w.model}</h2><div class="sub">ref. ${w.ref}${w.year?(" · "+w.year):""}</div></div><button class="mx" onclick="closeModal()">×</button></div>
+      <div class="mhead"><div><h2>${w.brand} ${w.model}</h2><div class="sub">ref. ${refStr}${refEst?" (stimata)":""}${w.year?(" · "+w.year):""}</div></div><button class="mx" onclick="closeModal()">×</button></div>
       <div class="mbody">
         <div class="line"><span class="k">Marca</span><span class="v">${w.brand}</span></div>
         <div class="line"><span class="k">Modello</span><span class="v">${w.model}</span></div>
-        <div class="line"><span class="k">Referenza</span><span class="v num">${w.ref}</span></div>
-        ${w.year?`<div class="line"><span class="k">Anno</span><span class="v num">${w.year}</span></div>`:''}
+        <div class="line"><span class="k">Referenza</span><span class="v num">${refStr}${refEst?" · stimata":""}</span></div>
+        <div class="line"><span class="k">Anno</span><span class="v num">${w.year}</span></div>
         <div class="line"><span class="k">Tipologia</span><span class="v">${tipo}</span></div>
+        <div class="line"><span class="k">Cassa</span><span class="v">${cassa}</span></div>
         <div class="line"><span class="k">Corredo</span><span class="v">${w.fullSet?"Full Set · scatola e garanzia":"Solo orologio"}</span></div>
         <div class="line"><span class="k">Provenienza</span><span class="v">${FLAG[w.country]||""} ${w.country} · ${isEU(w.country)?"UE":"Extra-UE"}</span></div>
+        <div class="line"><span class="k">Autenticità</span><span class="v">${w.cert?"Verificata":"Da verificare"}</span></div>
         <div class="line"><span class="k">Fonte</span><span class="v">${w.platform}</span></div>
         <div class="line sum"><span class="k">Totale chiavi in mano</span><span class="v num">${fmt(m.L.total)}</span></div>
-        <a class="btn gold" style="display:block;margin-top:14px" href="${w.url||c24url(w)}" target="_blank" rel="noopener noreferrer">Vai all'annuncio ↗</a>
+        <p class="mh-note">Specifiche tecniche complete (diametro, calibro, riserva di carica, materiale esatto) in arrivo dal feed annunci.</p>
+        <a class="btn gold" style="display:block;margin-top:14px" href="${c24url(w)}" target="_blank" rel="noopener noreferrer">Confronta su Chrono24 ↗</a>
       </div>`;
     document.getElementById("ov").classList.add("open");return;
   }
+  const refBlockHtml = m.noRef
+   ? `<div class="line"><span class="k">Riferimento (media/C24)</span><span class="v" style="color:var(--muted)">Non trovata</span></div>
+      <div style="margin-top:8px;padding:12px;border:1px dashed var(--gold-soft);border-radius:10px;background:linear-gradient(180deg,rgba(212,175,55,.05),transparent)">
+        <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px;line-height:1.5">Nessuna media Chrono24 per questa referenza. Cercala col pulsante qui sotto, poi inseriscila a mano: il margine si ricalcola.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <input type="text" id="ovRef" placeholder="Referenza" value="${refStr==="n/d"?"":refStr}" style="flex:1;min-width:110px">
+          <input type="number" id="ovAvg" placeholder="Prezzo medio €" style="flex:1;min-width:110px">
+          <button class="btn gold" id="ovSave" style="flex:0 0 auto;padding:8px 14px">Salva</button>
+        </div>
+      </div>`
+   : `<div class="line"><span class="k">${mode==="c24"?"Quotazione Chrono24":mode==="media"?"Media di mercato":"Riferimento (media/C24)"}${ovr.avg!=null?" · manuale":""}</span><span class="v num">${fmt(m.ref)}</span></div>
+      <div class="line"><span class="k">Netto rivendita Chrono24 (−6,5%)</span><span class="v num">${fmt(m.net)}</span></div>
+      <div class="line sum"><span class="k">Margine di rivendita (ROI)</span><span class="v num" style="color:${m.pct>=3?'var(--emerald)':m.pct>=-1?'var(--amber)':'var(--red)'}">${m.eur>=0?'+':''}${fmt(m.eur)} · ${m.pct>=0?'+':''}${m.pct.toFixed(1)}%</span></div>`;
   let rows=`
     <div class="line"><span class="k">Prezzo base <span class="orig">${fmtOrig(priceBasis(w),w.cur)}</span></span><span class="v num">${fmt(L.priceEUR)}</span></div>
     ${L.premium?`<div class="line"><span class="k">Buyer's Premium (${Math.round((w.premium||0)*100)}%)</span><span class="v num">${fmt(L.premium)}</span></div>`:''}
@@ -409,11 +527,9 @@ function openModal(id,view){
     <div class="line"><span class="k">Dazi doganali UE (TARIC 9101/02)</span><span class="v num">${fmt(L.duty)}</span></div>
     <div class="line"><span class="k">IVA importazione (${Math.round(L.vat*100)}%)</span><span class="v num">${fmt(L.importVAT)}</span></div>`
     :`<div class="line"><span class="k">Dazi / IVA import</span><span class="v num">€0 · intra-UE</span></div>`}
-    <div class="line sum"><span class="k">Totale chiavi in mano (acquisto)</span><span class="v num">${fmt(L.total)}</span></div>
+    <div class="line sum"><span class="k">Totale chiavi in mano</span><span class="v num">${fmt(L.total)}</span></div>
     ${regime==="b2b"&&L.customs?`<div class="line"><span class="k">IVA import detraibile</span><span class="v num">− ${fmt(L.importVAT)}</span></div><div class="line"><span class="k">Costo netto imponibile B2B</span><span class="v num">${fmt(L.netB2B)}</span></div>`:''}
-    <div class="line"><span class="k">${mode==="c24"?"Quotazione Chrono24":mode==="media"?"Media di mercato":"Riferimento (media/C24)"}</span><span class="v num">${fmt(m.ref)}</span></div>
-    <div class="line"><span class="k">Netto rivendita Chrono24 (−6,5%)</span><span class="v num">${fmt(m.net)}</span></div>
-    <div class="line sum"><span class="k">Margine di rivendita (ROI)</span><span class="v num" style="color:${m.pct>=3?'var(--emerald)':m.pct>=-1?'var(--amber)':'var(--red)'}">${m.eur>=0?'+':''}${fmt(m.eur)} · ${m.pct>=0?'+':''}${m.pct.toFixed(1)}%</span></div>`;
+    ${refBlockHtml}`;
   let maxbid="";
   if(hidden){maxbid=`<div class="maxbid"><h3>Calcolatore Max Hammer Bid</h3>
     <p class="mh-note">Offerta massima sul martello per restare in profitto, al netto di premium, IVA e dazi.</p>
@@ -421,13 +537,19 @@ function openModal(id,view){
     <div class="slider"><span style="font-size:11px;color:var(--muted)">Margine min</span><input type="range" id="mbRange" min="5" max="35" value="15"><span class="num" id="mbPct" style="min-width:38px">15%</span></div>
     <p class="mh-note">Stima offerta attuale: <b class="num">${fmt(toEUR(w.estMin,w.cur))} – ${fmt(toEUR(w.estMax,w.cur))}</b> · ${w.bidCount} rilanci</p></div>`;}
   document.getElementById("modal").innerHTML=`
-    <div class="mhead"><div><h2>${w.brand} ${w.model}</h2><div class="sub">ref. ${w.ref}${w.year?(" · "+w.year):""} · ${FLAG[w.country]||""} ${w.country} · ${w.platform}</div></div>
+    <div class="mhead"><div><h2>${w.brand} ${w.model}</h2><div class="sub">ref. ${refStr}${refEst?" (stimata)":""} · ${w.year} · ${FLAG[w.country]||""} ${w.country} · ${w.platform}</div></div>
     <button class="mx" onclick="closeModal()">×</button></div>
     <div class="mbody">${rows}${maxbid}</div>`;
   document.getElementById("ov").classList.add("open");
+  if(m.noRef){const sv=document.getElementById("ovSave"); if(sv) sv.onclick=()=>{
+    const r=(document.getElementById("ovRef").value||"").trim(); const a=parseFloat(document.getElementById("ovAvg").value);
+    const o={}; if(r)o.ref=r; if(!isNaN(a)&&a>0)o.avg=a;
+    if(!Object.keys(o).length){closeModal();return;}
+    setOverride(w,o); closeModal(); renderTabs(); renderGrid();
+  };}
   if(hidden){const range=document.getElementById("mbRange");
     const calc=()=>{const mm=parseInt(range.value)/100;document.getElementById("mbPct").textContent=range.value+"%";
-      const target=m.ref*(1-C24_FEE)*(1-mm),prem=w.premium||0;let Hb;
+      const target=m.ref*(1-mm),prem=w.premium||0;let Hb;
       if(L.customs){Hb=(target/(1+L.vat)-L.shipping-L.clearance-L.duty)/(1+prem);}else{Hb=(target-L.shipping)/(1+prem);}
       document.getElementById("mbVal").textContent=fmt(Math.max(0,Hb));};
     range.oninput=calc;calc();}}
@@ -444,21 +566,24 @@ setInterval(()=>{document.querySelectorAll(".countdown").forEach(c=>{
 ["search","fBudget","fMinMargin"].forEach(id=>document.getElementById(id).oninput=renderGrid);
 ["fCert","fFull","fPos"].forEach(id=>document.getElementById(id).onchange=renderGrid);
 
-/* ---------- Boot: carica i dati reali da /api/watches ---------- */
+/* ---------- Boot: load live data from /api/watches, fall back to seed ---------- */
 async function refreshFX(){
   try{
     const r=await fetch("https://api.frankfurter.app/latest?base=EUR",{cache:"no-store"});
     if(!r.ok) return;
     const j=await r.json();
     for(const c in FX){ if(c!=="EUR" && j.rates && j.rates[c]) FX[c]=1/j.rates[c]; }
-  }catch(e){}
+  }catch(e){ /* niente rete: restano i tassi statici */ }
 }
 async function boot(){
   await refreshFX();
   try{
     const r=await fetch("/api/watches",{cache:"no-store"});
-    if(r.ok){const d=await r.json(); if(Array.isArray(d)&&d.length){ DATA.length=0; d.forEach(x=>DATA.push(x)); }}
-  }catch(e){}
+    if(r.ok){
+      const d=await r.json();
+      if(Array.isArray(d)&&d.length){ DATA.length=0; d.forEach(x=>DATA.push(x)); }
+    }
+  }catch(e){ /* nessun backend ancora: resta il dataset seed */ }
   renderTabs();renderBrands();renderGrid();
 }
 boot();
