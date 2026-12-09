@@ -1,6 +1,5 @@
 name: ingest-ebay
 
-# Avvio MANUALE (controllo spesa). 13 marche x 20 = ~260 annunci eBay a run.
 on:
   workflow_dispatch: {}
 
@@ -16,6 +15,8 @@ jobs:
       - run: node scripts/ingest-ebay.mjs
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          APIFY_TOKEN_2: ${{ secrets.APIFY_TOKEN_2 }}
+          APIFY_TOKEN_3: ${{ secrets.APIFY_TOKEN_3 }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           MAX_PER_BRAND: '20'
