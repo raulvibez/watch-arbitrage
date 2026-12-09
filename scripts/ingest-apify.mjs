@@ -108,7 +108,7 @@ function normalize(raw, queriedBrand) {
   const box = !!(raw.hasOriginalBox);
   const papers = !!(raw.hasOriginalPapers);
   return {
-    id: `chrono24-${raw.listingId || raw.referenceNumber || 'na'}-${hash(title + priceOrig)}`,
+    id: `chrono24-${hash(String(raw.listingId || raw.listingUrl || title))}`,
     brand,
     model: raw.model || title,
     ref,
@@ -183,11 +183,19 @@ async function main() {
     const { error } = await sb.from('watch_listings').upsert(rows.slice(i, i + 500), { onConflict: 'id' });
     if (error) { console.error(error); process.exit(1); }
   }
-  // pulizia: rimuovi i vecchi annunci Chrono24 non aggiornati in questa run (inclusi quelli senza foto o mal abbinati)
-  const { error: delErr, count } = await sb.from('watch_listings').delete({ count: 'exact' })
-    .eq('source', 'chrono24').lt('updated_at', runStart);
-  if (delErr) console.error('Pulizia Chrono24:', delErr.message);
-  console.log(`Upsert completato: ${rows.length} annunci. Rimossi ${count ?? 0} vecchi annunci Chrono24.`);
+  // Nessuna cancellazione automatica: gli annunci restano in catalogo finché non li togli tu.
+  // Opzionale: imposta la variabile PRUNE_DAYS (es. 30) per rimuovere solo quelli non più visti
+  // da N giorni (presumibilmente venduti o rimossi dalla fonte). Default 0 = non cancellare nulla.
+  const pruneDays = parseInt(process.env.PRUNE_DAYS || '0', 10);
+  if (pruneDays > 0) {
+    const cutoff = new Date(Date.now() - pruneDays * 86400000).toISOString();
+    const { error: delErr, count } = await sb.from('watch_listings').delete({ count: 'exact' })
+      .eq('source', 'chrono24').lt('updated_at', cutoff);
+    if (delErr) console.error('Prune Chrono24:', delErr.message);
+    console.log(`Upsert completato: ${rows.length} annunci. Rimossi ${count ?? 0} non più visti da ${pruneDays} giorni.`);
+  } else {
+    console.log(`Upsert completato: ${rows.length} annunci aggiunti/aggiornati. Catalogo mantenuto (nessuna cancellazione).`);
+  }
 }
 
 main();
