@@ -1,6 +1,6 @@
 // Connettore eBay (memo23/ebay-search-scraper-ppe) → Supabase.
 // Prende annunci eBay (buy-now + aste), li abbina al prezzo di rivendita Chrono24
-// per referenza, e li scrive in watch_listings con source='ebay'.
+// per MARCA + referenza, e li scrive in watch_listings con source='ebay'.
 //
 // Variabili d'ambiente richieste (già presenti come secret GitHub):
 //   APIFY_TOKEN, SUPABASE_URL, SUPABASE_SERVICE_KEY
@@ -21,6 +21,13 @@ const BRANDS = [
   'Vacheron Constantin', 'Jaeger-LeCoultre', 'Tudor', 'Breitling',
   'IWC', 'TAG Heuer', 'Longines', 'Panerai'
 ];
+// marche estranee (spesso infilate nei titoli): se compaiono, l'annuncio NON è della marca cercata
+const OFF_BRANDS = [
+  'bulova', 'seiko', 'citizen', 'invicta', 'timex', 'fossil', 'casio', 'orient',
+  'swatch', 'guess', 'armani', 'emporio', 'diesel', 'michael kors', 'festina',
+  'sekonda', 'accurist', 'daniel wellington', 'mvmt', 'shinola', 'stuhrling',
+  'lorus', 'pulsar', 'skagen', 'nixon', 'vostok'
+];
 const MARKET_COUNTRY = { 'ebay.com': 'US', 'ebay.co.uk': 'GB', 'ebay.de': 'DE', 'ebay.it': 'IT', 'ebay.fr': 'FR', 'ebay.es': 'ES', 'ebay.ch': 'CH' };
 const FX = { USD: 0.92, EUR: 1, CHF: 1.06, GBP: 1.17, JPY: 0.0061, HKD: 0.118, AED: 0.25, SGD: 0.68, CAD: 0.67, AUD: 0.60 };
 
@@ -35,18 +42,53 @@ function styleOf(s) { s = (s || '').toLowerCase();
   if (/(nautilus|royal oak|overseas|aquanaut)/.test(s)) return 'integrated';
   return 'dress'; }
 
-// Mappa referenza → prezzo di rivendita Chrono24 (mediana già calcolata), dai dati Chrono24 in DB.
+// Estrazione referenza dal titolo (stessa logica del front-end).
+function refFromText(txt) {
+  if (!txt) return null;
+  let S = (' ' + txt + ' ').toUpperCase().replace(/,/g, ' ').replace(/\b\d{1,2}\s?MM\b/g, ' ');
+  let m;
+  if (m = S.match(/\bQ\d{6,7}\b/)) return m[0];
+  if (m = S.match(/\bIW\d{6}\b/)) return m[0];
+  if (m = S.match(/\bPAM\s?0?\d{3,5}\b/)) return m[0].replace(/\s/g, '');
+  if (m = S.match(/\b\d{3}\.\d{2}\.\d{2}(?:\.\d{2}){0,2}\b/)) return m[0];
+  if (m = S.match(/\b\d{4,5}\/\d[A-Z]{0,2}(?:-\d{3})?\b/)) return m[0];
+  if (m = S.match(/\b[A-Z]{2,4}\d{4,6}\b/)) return m[0];
+  if (m = S.match(/\b\d{4,6}[A-Z]{1,5}\b/)) return m[0];
+  if (m = S.match(/\b\d{4,5}[A-Z]\b/)) return m[0];
+  if (m = S.match(/\b\d{5,6}\b/)) return m[0];
+  const all = S.match(/\b\d{4}\b/g) || [];
+  for (const n of all) { const y = +n; if (y < 1900 || y > 2099) return n; }
+  return null;
+}
+
+// L'annuncio è davvero della marca cercata?  (scarta i mismatch tipo "Cartier Bulova…")
+function brandOk(title, brand) {
+  const t = (title || '').toLowerCase();
+  if (OFF_BRANDS.some((b) => t.includes(b))) return false;        // marca estranea presente → scarta
+  let first = null, pos = Infinity;
+  for (const b of BRANDS) { const i = t.indexOf(b.toLowerCase()); if (i >= 0 && i < pos) { pos = i; first = b; } }
+  if (first && first.toLowerCase() !== brand.toLowerCase()) return false; // la prima marca del titolo è un'altra → scarta
+  return true;
+}
+
+// Mappa 'MARCA|REF' → aggregati Chrono24 {valore, minimo, annunci}, dai dati Chrono24 in DB.
 async function loadChrono24Refs() {
   const { data, error } = await sb.from('watch_listings').select('payload').eq('source', 'chrono24').limit(5000);
-  if (error) { console.error('Lettura Chrono24 fallita:', error.message); return { map: {}, refs: [] }; }
-  const map = {};
+  if (error) { console.error('Lettura Chrono24 fallita:', error.message); return { map: {}, refsByBrand: {} }; }
+  const map = {};             // 'marca|REF' -> {valore, minimo, annunci}
+  const refsByBrand = {};     // marca -> Set(REF)
   for (const r of (data || [])) {
     const p = r.payload; const ref = (p.ref || '').toUpperCase();
-    if (ref && ref !== '-' && ref.length >= 4) map[ref] = p.c24 || p.media || null;
+    const valore = p.valore || p.c24 || p.media;
+    if (ref && ref !== '-' && ref.length >= 4 && valore) {
+      const b = (p.brand || '').toLowerCase();
+      map[b + '|' + ref] = { valore, minimo: p.minimo || valore, annunci: p.annunci || 1 };
+      (refsByBrand[b] ||= new Set()).add(ref);
+    }
   }
   // referenze più lunghe prima: match più specifico
-  const refs = Object.keys(map).sort((a, b) => b.length - a.length);
-  return { map, refs };
+  for (const b in refsByBrand) refsByBrand[b] = [...refsByBrand[b]].sort((a, c) => c.length - a.length);
+  return { map, refsByBrand };
 }
 
 async function runBrand(brand) {
@@ -67,18 +109,26 @@ async function runBrand(brand) {
   return Array.isArray(items) ? items : [];
 }
 
-function normalize(raw, brand, refIndex) {
+function normalize(raw, brand, idx) {
+  const title = raw.title || brand;
+  if (!brandOk(title, brand)) return null;                         // marca non coerente → scarta
   const priceOrig = parsePrice(raw.priceValue ?? raw.price);
   if (priceOrig <= 0) return null;
+  const img = raw.image || (Array.isArray(raw.images) ? raw.images[0] : null) || null;
+  if (!img) return null;                                           // niente foto → scarta (richiesta utente)
   const cur = (raw.currency || 'USD').toUpperCase();
   const priceEUR = Math.round(priceOrig * (FX[cur] || 1));
-  const title = raw.title || brand;
   const T = title.toUpperCase().replace(/\s+/g, '');
-  // trova una referenza nota dentro al titolo → prezzo di rivendita Chrono24
-  let ref = '-', c24 = null;
-  for (const R of refIndex.refs) { if (T.includes(R)) { ref = R; c24 = refIndex.map[R]; break; } }
+  const b = brand.toLowerCase();
+  // referenza + aggregati: SOLO referenze della stessa marca (niente contaminazione tra marche)
+  let ref = '-', agg = null;
+  for (const R of (idx.refsByBrand[b] || [])) { if (T.includes(R)) { ref = R; agg = idx.map[b + '|' + R]; break; } }
+  if (ref === '-') {
+    const ex = refFromText(title);
+    if (ex) { ref = ex.toUpperCase(); agg = idx.map[b + '|' + ref] || null; }
+  }
+  const c24 = agg ? agg.valore : null;
   const isAuction = /auction/i.test(raw.buyingFormat || '');
-  const img = raw.image || (Array.isArray(raw.images) ? raw.images[0] : null) || null;
   const country = (raw.sellerCountry || raw.itemLocation || MARKET_COUNTRY[EBAY_MARKET] || 'US');
   const cc = typeof country === 'string' && country.length === 2 ? country.toUpperCase() : (MARKET_COUNTRY[EBAY_MARKET] || 'US');
   return {
@@ -94,8 +144,12 @@ function normalize(raw, brand, refIndex) {
     fullSet: /full set|box.*papers|papers.*box/i.test(title),
     cert: false,
     platform: 'eBay',
+    seller: raw.sellerName || raw.seller || 'eBay',
     media: c24,
     c24: c24,
+    valore: agg ? agg.valore : null,
+    minimo: agg ? agg.minimo : null,
+    annunci: agg ? agg.annunci : 0,
     img,
     url: raw.url || null,
     title,
@@ -106,17 +160,19 @@ function normalize(raw, brand, refIndex) {
 }
 
 async function main() {
-  const refIndex = await loadChrono24Refs();
-  console.log(`Riferimenti Chrono24 caricati: ${refIndex.refs.length}`);
+  const runStart = new Date().toISOString();
+  const idx = await loadChrono24Refs();
+  const refCount = Object.keys(idx.map).length;
+  console.log(`Riferimenti Chrono24 (marca|ref) caricati: ${refCount}`);
 
   let all = [];
   for (const brand of BRANDS) {
     try {
       const raws = await runBrand(brand);
-      const items = raws.map((r) => normalize(r, brand, refIndex)).filter(Boolean);
+      const items = raws.map((r) => normalize(r, brand, idx)).filter(Boolean);
       all = all.concat(items);
-      const withRef = items.filter((i) => i.ref !== '-').length;
-      console.log(`${brand}: ${items.length} annunci (${withRef} con riferimento Chrono24)`);
+      const withRef = items.filter((i) => i.media).length;
+      console.log(`${brand}: ${items.length} annunci validi (${withRef} con media Chrono24)`);
     } catch (e) { console.error(`${brand}: errore`, e.message); }
   }
   if (!all.length) { console.log('Nessun dato eBay raccolto.'); return; }
@@ -126,13 +182,17 @@ async function main() {
 
   const rows = all.map((w) => ({
     id: w.id, source: 'ebay', ref: w.ref, brand: w.brand,
-    price_eur: w.price, ends_at: null, updated_at: new Date().toISOString(), payload: w
+    price_eur: w.price, ends_at: null, updated_at: runStart, payload: w
   }));
   for (let i = 0; i < rows.length; i += 500) {
     const { error } = await sb.from('watch_listings').upsert(rows.slice(i, i + 500), { onConflict: 'id' });
     if (error) { console.error(error); process.exit(1); }
   }
-  console.log(`Upsert eBay completato: ${rows.length} annunci in watch_listings.`);
+  // pulizia: rimuovi i vecchi annunci eBay non aggiornati in questa run (inclusi quelli senza foto o mal abbinati)
+  const { error: delErr, count } = await sb.from('watch_listings').delete({ count: 'exact' })
+    .eq('source', 'ebay').lt('updated_at', runStart);
+  if (delErr) console.error('Pulizia eBay:', delErr.message);
+  console.log(`Upsert eBay completato: ${rows.length} annunci. Rimossi ${count ?? 0} vecchi annunci eBay.`);
 }
 
 main();
