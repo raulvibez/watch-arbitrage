@@ -139,7 +139,7 @@ function normalize(raw, brand, idx) {
   const country = (raw.sellerCountry || raw.itemLocation || MARKET_COUNTRY[EBAY_MARKET] || 'US');
   const cc = typeof country === 'string' && country.length === 2 ? country.toUpperCase() : (MARKET_COUNTRY[EBAY_MARKET] || 'US');
   return {
-    id: `ebay-${raw.itemId || hash((raw.url || '') + priceOrig)}`,
+    id: `ebay-${raw.itemId || hash(raw.url || title)}`,
     brand,
     model: title.replace(new RegExp(brand, 'ig'), '').trim().split(/\s+/).slice(0, 6).join(' ') || title,
     ref,
@@ -195,11 +195,19 @@ async function main() {
     const { error } = await sb.from('watch_listings').upsert(rows.slice(i, i + 500), { onConflict: 'id' });
     if (error) { console.error(error); process.exit(1); }
   }
-  // pulizia: rimuovi i vecchi annunci eBay non aggiornati in questa run (inclusi quelli senza foto o mal abbinati)
-  const { error: delErr, count } = await sb.from('watch_listings').delete({ count: 'exact' })
-    .eq('source', 'ebay').lt('updated_at', runStart);
-  if (delErr) console.error('Pulizia eBay:', delErr.message);
-  console.log(`Upsert eBay completato: ${rows.length} annunci. Rimossi ${count ?? 0} vecchi annunci eBay.`);
+  // Nessuna cancellazione automatica: gli annunci restano in catalogo finché non li togli tu.
+  // Opzionale: imposta la variabile PRUNE_DAYS (es. 30) per rimuovere solo quelli non più visti
+  // da N giorni (presumibilmente venduti o rimossi dalla fonte). Default 0 = non cancellare nulla.
+  const pruneDays = parseInt(process.env.PRUNE_DAYS || '0', 10);
+  if (pruneDays > 0) {
+    const cutoff = new Date(Date.now() - pruneDays * 86400000).toISOString();
+    const { error: delErr, count } = await sb.from('watch_listings').delete({ count: 'exact' })
+      .eq('source', 'ebay').lt('updated_at', cutoff);
+    if (delErr) console.error('Prune eBay:', delErr.message);
+    console.log(`Upsert eBay completato: ${rows.length} annunci. Rimossi ${count ?? 0} non più visti da ${pruneDays} giorni.`);
+  } else {
+    console.log(`Upsert eBay completato: ${rows.length} annunci aggiunti/aggiornati. Catalogo mantenuto (nessuna cancellazione).`);
+  }
 }
 
 main();
