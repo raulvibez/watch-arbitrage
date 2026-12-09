@@ -2,589 +2,345 @@
 <html lang="it">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Global Watch Arbitrage</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>HORODEX</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg:#0B0C10; --card:#141720; --card-2:#1b1f2a; --line:#262b38;
-    --gold:#D4AF37; --gold-soft:#b9972f; --txt:#EDEDE8; --muted:#8a90a0;
-    --emerald:#2ecc8f; --emerald-dim:#153a2c; --amber:#e3a63a; --amber-dim:#3a2f12;
-    --red:#d86b6b; --red-dim:#3a1d1d;
+    --bg:#eceef1; --card:#ffffff; --ink:#15181d; --ink2:#2a2f37; --sub:#8b9099; --faint:#b3b8c0;
+    --line:#e9ebef; --green:#1f9d57; --green-bg:#e4f5ea; --orange:#c58018; --red:#d6453f;
+    --blue:#2f6bff; --blue-bg:#e7efff;
   }
-  *{box-sizing:border-box}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;padding:0}
-  body{background:var(--bg);color:var(--txt);font-family:"Inter",system-ui,sans-serif;font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+  body{background:var(--bg);color:var(--ink);font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+    font-size:15px;line-height:1.4;-webkit-font-smoothing:antialiased}
   .num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
-  a{color:inherit}
-  h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;letter-spacing:.3px;margin:0}
+  .app{max-width:460px;margin:0 auto;min-height:100vh;background:var(--bg);position:relative;padding-bottom:84px}
 
-  header{position:sticky;top:0;z-index:40;background:linear-gradient(180deg,rgba(11,12,16,.98),rgba(11,12,16,.92));
-    border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
-  .bar{display:flex;align-items:center;gap:22px;padding:14px 26px;flex-wrap:wrap}
-  .brand{display:flex;flex-direction:column;line-height:1.05;margin-right:6px}
-  .brand .mark{font-family:"Cormorant Garamond",serif;font-size:22px;font-weight:700;letter-spacing:4px;text-transform:uppercase}
-  .brand .mark b{color:var(--gold)}
-  .brand .pay{font-size:9.5px;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-top:2px}
-  .ctrls{display:flex;gap:14px;align-items:center;margin-left:auto;flex-wrap:wrap}
-  .ctl{display:flex;flex-direction:column;gap:3px}
-  .ctl label{font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted)}
-  select,input[type=text],input[type=number]{background:var(--card-2);border:1px solid var(--line);color:var(--txt);
-    padding:7px 9px;border-radius:7px;font-size:12.5px;font-family:inherit;outline:none}
-  select:focus,input:focus{border-color:var(--gold-soft)}
+  /* Header */
+  header{position:sticky;top:0;z-index:30;background:var(--bg);padding:16px 18px 10px}
+  .hrow{display:flex;align-items:center;justify-content:space-between}
+  .logo .mark{font-size:20px;font-weight:800;letter-spacing:5px}
+  .logo .sub{font-size:9px;letter-spacing:2.5px;color:var(--sub);font-weight:600;margin-top:2px}
+  .hbtns{display:flex;gap:10px}
+  .iconbtn{width:46px;height:46px;border-radius:14px;background:var(--card);border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink2)}
+  .iconbtn.badge{background:var(--blue-bg);border-color:#d3e2ff;color:var(--blue);font-weight:700;font-size:16px}
 
-  .tabs{display:flex;gap:4px;padding:0 20px;border-bottom:1px solid var(--line);background:var(--bg);overflow-x:auto}
-  .tab{padding:14px 16px;border:0;background:none;color:var(--muted);font-family:inherit;font-size:12.5px;letter-spacing:.3px;
-    cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;display:flex;align-items:center;gap:8px;font-weight:500}
-  .tab:hover{color:var(--txt)}
-  .tab.active{color:var(--gold);border-bottom-color:var(--gold)}
-  .tab .cnt{background:var(--card-2);color:var(--txt);border-radius:20px;padding:1px 8px;font-size:11px;min-width:20px;text-align:center}
-  .tab.active .cnt{background:var(--gold);color:#1a1405}
+  /* Search row */
+  .srow{display:flex;gap:10px;padding:4px 18px 10px;position:sticky;top:68px;z-index:29;background:var(--bg)}
+  .search{flex:1;display:flex;align-items:center;gap:9px;background:var(--card);border:1px solid var(--line);
+    border-radius:13px;padding:0 13px;height:44px}
+  .search svg{flex:0 0 auto;color:var(--sub)}
+  .search input{border:0;outline:0;background:none;font:inherit;font-size:15px;width:100%;color:var(--ink)}
+  .pillbtn{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:13px;
+    height:44px;padding:0 14px;font-weight:600;font-size:14px;cursor:pointer;color:var(--ink2);white-space:nowrap}
+  .pillbtn svg{color:var(--ink2)}
 
-  .wrap{display:grid;grid-template-columns:248px 1fr;gap:0;align-items:start}
-  aside{position:sticky;top:112px;padding:20px 18px;border-right:1px solid var(--line);height:calc(100vh - 112px);overflow-y:auto}
-  aside h3{font-size:16px;color:var(--gold);margin-bottom:12px;letter-spacing:.5px}
-  .fgroup{margin-bottom:16px}
-  .fgroup > span{display:block;font-size:9.5px;letter-spacing:1.3px;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
-  .chk{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:12.5px;cursor:pointer;color:var(--txt)}
-  .chk input{accent-color:var(--gold)}
-  .brandlist{max-height:180px;overflow-y:auto;padding-right:4px;border:1px solid var(--line);border-radius:8px;padding:8px}
-  main{padding:20px 24px 60px}
-  .toolbar{display:flex;align-items:center;gap:14px;margin-bottom:16px;flex-wrap:wrap}
-  .toolbar .count{color:var(--muted);font-size:12.5px}
-  .search{flex:1;min-width:200px;max-width:420px}
-  .search input{width:100%}
+  .count{padding:4px 20px 10px;color:var(--sub);font-size:13.5px;font-weight:500}
 
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
-  .wcard{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;
-    transition:border-color .18s,transform .18s}
-  .wcard:hover{border-color:var(--gold-soft);transform:translateY(-2px)}
-  .thumb{height:158px;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;
-    background:radial-gradient(130% 130% at 32% 18%,#222734 0%,#0e1017 72%);border-bottom:1px solid var(--line)}
-  .thumb svg{width:170px;height:134px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.5))}
-  .thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-  .thumb .ref{position:absolute;bottom:8px;left:10px;font-size:10px;letter-spacing:1px;color:var(--muted);background:rgba(0,0,0,.45);
-    padding:2px 7px;border-radius:5px;z-index:2}
-  .badge{position:absolute;top:9px;padding:3px 8px;border-radius:20px;font-size:9.5px;letter-spacing:.6px;text-transform:uppercase;font-weight:600;z-index:2}
-  .badge.cert{right:9px;background:var(--emerald-dim);color:var(--emerald);border:1px solid #27613f}
-  .badge.plat{left:9px;background:rgba(21,25,33,.85);color:var(--muted);border:1px solid var(--line);text-transform:none;letter-spacing:.3px}
-  .wbody{padding:13px 14px 14px;display:flex;flex-direction:column;gap:9px;flex:1}
-  .wtitle{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
-  .wtitle .bm{font-size:16px;font-family:"Cormorant Garamond",serif;font-weight:600}
-  .wtitle .yr{font-size:11px;color:var(--muted)}
-  .wmeta{font-size:11px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap}
-  .wmeta .fs{color:var(--gold)}
-  .prices{display:flex;flex-direction:column;gap:3px;margin-top:2px}
-  .prow{display:flex;justify-content:space-between;font-size:12px}
-  .prow .k{color:var(--muted)}
-  .prow .v{font-variant-numeric:tabular-nums}
-  .prow.total .k{color:var(--txt);font-weight:600}
-  .prow.total .v{font-weight:700;font-size:13.5px}
-  .marginbar{display:flex;align-items:center;justify-content:space-between;margin-top:4px;padding:8px 10px;border-radius:9px;font-variant-numeric:tabular-nums}
-  .marginbar .lbl{font-size:9.5px;letter-spacing:.6px;text-transform:uppercase;font-weight:600}
-  .marginbar .val{font-size:14px;font-weight:700}
-  .g-pos{background:var(--emerald-dim);color:var(--emerald)}
-  .g-mid{background:var(--amber-dim);color:var(--amber)}
-  .g-neg{background:var(--red-dim);color:var(--red)}
-  .g-na{background:#161a24;color:var(--muted);border:1px dashed var(--line);cursor:pointer}
-  .wfoot{display:flex;gap:8px;margin-top:2px}
-  .btn{flex:1;text-align:center;padding:8px;border-radius:8px;font-size:11.5px;cursor:pointer;border:1px solid var(--line);
-    background:var(--card-2);color:var(--txt);text-decoration:none;font-weight:500;transition:.15s}
-  .btn:hover{border-color:var(--gold-soft)}
-  .btn.gold{background:linear-gradient(180deg,#d9b84a,#c29a2c);color:#1a1405;border-color:#d9b84a;font-weight:600}
-  .countdown{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--amber);font-variant-numeric:tabular-nums;font-weight:600}
-  .countdown .dot{width:6px;height:6px;border-radius:50%;background:var(--amber);animation:pulse 1.3s infinite}
-  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
-  .estrow{font-size:11.5px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
+  /* Cards */
+  .list{padding:0 14px}
+  .card{background:var(--card);border-radius:20px;padding:15px 16px 16px;margin-bottom:14px;box-shadow:0 1px 2px rgba(20,24,30,.05)}
+  .ctop{display:flex;gap:13px;align-items:flex-start}
+  .photo{width:78px;height:78px;border-radius:16px;flex:0 0 auto;object-fit:cover;background:#f1f2f5;border:1px solid var(--line)}
+  .photo.ph{display:flex;align-items:center;justify-content:center;color:#cfd3da}
+  .cinfo{flex:1;min-width:0;padding-top:1px}
+  .ctitle{font-size:16px;font-weight:700;letter-spacing:-.1px;line-height:1.25}
+  .cseller{font-size:13.5px;margin-top:3px;font-weight:500}
+  .cseller .sv{color:var(--ink2);font-weight:600}
+  .cseller .eu{color:var(--green)}
+  .cseller .us,.cseller .world{color:var(--orange)}
+  .cseller .nuova{color:var(--red);font-weight:700}
+  .cstatus{font-size:13.5px;color:var(--sub);margin-top:3px}
 
-  .ov{position:fixed;inset:0;background:rgba(5,6,9,.78);backdrop-filter:blur(4px);z-index:90;display:none;align-items:center;justify-content:center;padding:24px}
+  .mets{margin-top:14px;display:grid;grid-template-columns:1fr 1fr 1fr;row-gap:12px;column-gap:8px}
+  .met .lab{font-size:12.5px;color:var(--sub);font-weight:500;margin-bottom:3px}
+  .met .val{font-size:17px;font-weight:700;letter-spacing:-.3px}
+  .met .valsm{font-size:16px;font-weight:700}
+  .met .vsub{font-size:12px;color:var(--faint);margin-top:3px;font-weight:500}
+  .pill{display:inline-block;padding:4px 10px;border-radius:9px;font-size:15px;font-weight:700;letter-spacing:-.2px}
+  .pill.g{background:var(--green-bg);color:var(--green)}
+  .pill.r{background:#fbe8e7;color:var(--red)}
+  .pill.n{background:#f0f1f4;color:var(--sub)}
+
+  .empty{padding:70px 24px;text-align:center;color:var(--sub)}
+  .empty .big{font-size:40px;margin-bottom:8px}
+
+  /* Bottom nav */
+  nav{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:460px;z-index:40;
+    background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);
+    display:flex;justify-content:space-around;padding:9px 6px calc(9px + env(safe-area-inset-bottom))}
+  .nav{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;cursor:pointer;
+    color:var(--sub);font:inherit;font-size:11px;font-weight:600;flex:1}
+  .nav.active{color:var(--blue)}
+  .nav svg{width:24px;height:24px}
+
+  /* Sort / filter sheet */
+  .ov{position:fixed;inset:0;z-index:60;background:rgba(10,12,16,.4);display:none;align-items:flex-end;justify-content:center}
   .ov.open{display:flex}
-  .modal{background:var(--card);border:1px solid var(--line);border-radius:16px;max-width:520px;width:100%;max-height:88vh;overflow-y:auto;box-shadow:0 24px 80px rgba(0,0,0,.6)}
-  .mhead{padding:20px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-  .mhead h2{font-size:22px}
-  .mhead .sub{font-size:11.5px;color:var(--muted);margin-top:3px}
-  .mx{background:none;border:0;color:var(--muted);font-size:22px;cursor:pointer;line-height:1}
-  .mbody{padding:18px 22px 22px}
-  .line{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #1d2230;font-size:13px;font-variant-numeric:tabular-nums}
-  .line .k{color:var(--muted)}
-  .line.sum{border-bottom:2px solid var(--gold-soft);margin-top:4px}
-  .line.sum .k{color:var(--txt);font-weight:600}
-  .line.sum .v{font-weight:700;font-size:15px}
-  .line .orig{color:#5f6676;font-size:11px;margin-left:6px}
-  .mh-note{font-size:11px;color:var(--muted);margin-top:6px}
-  .maxbid{margin-top:16px;padding:14px;border:1px solid var(--gold-soft);border-radius:12px;background:linear-gradient(180deg,rgba(212,175,55,.06),transparent)}
-  .maxbid h3{color:var(--gold);font-size:17px;margin-bottom:8px}
-  .maxbid .big{font-size:26px;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums}
-  .maxbid .slider{display:flex;align-items:center;gap:10px;margin-top:10px}
-  .maxbid input[type=range]{flex:1;accent-color:var(--gold)}
-  .empty{padding:60px 20px;text-align:center;color:var(--muted)}
-  .empty .mono{font-family:"Cormorant Garamond",serif;font-size:40px;color:#2a303d}
-  .footnote{margin-top:30px;padding:16px 20px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);font-size:11.5px;line-height:1.6}
-  .footnote b{color:var(--gold-soft)}
-  ::-webkit-scrollbar{width:9px;height:9px}
-  ::-webkit-scrollbar-thumb{background:#262b38;border-radius:10px}
-  @media(max-width:860px){.wrap{grid-template-columns:1fr}aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}}
+  .sheet{background:#fff;width:100%;max-width:460px;border-radius:22px 22px 0 0;padding:10px 20px 28px;max-height:80vh;overflow-y:auto}
+  .grip{width:40px;height:4px;border-radius:3px;background:#dfe2e7;margin:6px auto 14px}
+  .sheet h3{margin:0 0 12px;font-size:18px;font-weight:700}
+  .opt{display:flex;align-items:center;justify-content:space-between;padding:13px 2px;border-bottom:1px solid var(--line);font-size:15px;cursor:pointer}
+  .opt:last-child{border-bottom:0}
+  .opt .ck{color:var(--blue);font-weight:700;opacity:0}
+  .opt.sel .ck{opacity:1}
+  .opt.sel{color:var(--blue);font-weight:600}
+  .fgroup{margin:6px 0 2px;font-size:12px;letter-spacing:.5px;text-transform:uppercase;color:var(--sub);font-weight:700}
+  .chk{display:flex;align-items:center;gap:10px;padding:10px 2px;font-size:15px;cursor:pointer}
+  .chk input{width:20px;height:20px;accent-color:var(--blue)}
+  .srow2{display:flex;gap:10px;margin:8px 0}
+  .srow2 label{flex:1;font-size:12.5px;color:var(--sub)}
+  .srow2 input,.srow2 select{width:100%;margin-top:4px;padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:14px}
+  .applybtn{margin-top:16px;width:100%;padding:14px;border:0;border-radius:13px;background:var(--blue);color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+
+  /* Detail modal */
+  .modal{background:#fff;width:100%;max-width:460px;border-radius:22px 22px 0 0;padding:10px 20px 28px;max-height:86vh;overflow-y:auto}
+  .mline{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+  .mline .k{color:var(--sub)} .mline .v{font-weight:600}
+  .mline.sum{border-bottom:0;margin-top:4px} .mline.sum .k{color:var(--ink);font-weight:700} .mline.sum .v{font-size:17px}
+  .gobtn{display:block;text-align:center;margin-top:16px;padding:14px;border-radius:13px;background:var(--blue);color:#fff;
+    text-decoration:none;font-weight:700;font-size:16px}
+  .section-ph{padding:90px 30px;text-align:center;color:var(--sub)}
+  .section-ph .ic{font-size:44px;margin-bottom:10px}
 </style>
 </head>
 <body>
-<header>
-  <div class="bar">
-    <div class="brand">
-      <span class="mark">Horo<b>Dex</b></span>
-      <span class="pay">Global Watch Arbitrage</span>
-    </div>
-    <div class="ctrls">
-      <div class="ctl">
-        <label>Destinazione</label>
-        <select id="dest">
-          <option value="IT">Italia · IVA 22%</option>
-          <option value="DE">Germania · IVA 19%</option>
-          <option value="FR">Francia · IVA 20%</option>
-          <option value="ES">Spagna · IVA 21%</option>
-          <option value="CH">Svizzera · IVA 8,1%</option>
-          <option value="GB">Regno Unito · IVA 20%</option>
-          <option value="US">USA · no IVA</option>
-        </select>
-      </div>
-      <div class="ctl">
-        <label>Riferimento</label>
-        <select id="ref">
-          <option value="media">Media di mercato</option>
-          <option value="c24">Chrono24</option>
-          <option value="media_or_c24" selected>Media o Chrono24</option>
-        </select>
-      </div>
-      <div class="ctl">
-        <label>Regime</label>
-        <select id="regime">
-          <option value="priv">Privato</option>
-          <option value="b2b">Operatore P.IVA (B2B)</option>
-        </select>
+<div class="app">
+  <header>
+    <div class="hrow">
+      <div class="logo"><div class="mark">HORODEX</div><div class="sub">HAUTE HORLOGERIE INTELLIGENCE</div></div>
+      <div class="hbtns">
+        <div class="iconbtn" id="searchToggle" aria-label="Cerca"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></div>
+        <div class="iconbtn badge" id="savedBtn">1</div>
       </div>
     </div>
+  </header>
+
+  <div class="srow">
+    <div class="search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input type="text" id="search" placeholder="Cerca marca, modello o referenza">
+    </div>
+    <div class="pillbtn" id="sortBtn"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M7 14l5 5 5-5"/></svg> Ordina</div>
+    <div class="pillbtn" id="filterBtn"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 5h18M6 12h12M10 19h4"/></svg> Filtri</div>
   </div>
-  <div class="tabs" id="tabs"></div>
-</header>
 
-<div class="wrap">
-  <aside>
-    <h3>Filtri</h3>
-    <div class="fgroup">
-      <span>Corredo & autenticità</span>
-      <label class="chk"><input type="checkbox" id="fCert"> Solo Autenticità Verificata</label>
-      <label class="chk"><input type="checkbox" id="fFull"> Solo Full Set</label>
-      <label class="chk"><input type="checkbox" id="fPos"> Solo margine positivo</label>
-    </div>
-    <div class="fgroup">
-      <span>Provenienza</span>
-      <select id="fProv" style="width:100%">
-        <option value="all">Tutto il mondo</option>
-        <option value="eu">Solo UE · zero dogana</option>
-        <option value="extra">Extra-UE · IVA + dazi</option>
-      </select>
-    </div>
-    <div class="fgroup">
-      <span>Budget max chiavi in mano (€)</span>
-      <input type="number" id="fBudget" placeholder="es. 30000" style="width:100%">
-    </div>
-    <div class="fgroup">
-      <span>Margine minimo (%)</span>
-      <input type="number" id="fMinMargin" placeholder="es. 5" style="width:100%">
-    </div>
-    <div class="fgroup">
-      <span>Ordina per</span>
-      <select id="fSort" style="width:100%">
-        <option value="margin_pct">Miglior margine %</option>
-        <option value="margin_eur">Miglior margine €</option>
-        <option value="deadline">Scadenza più vicina</option>
-        <option value="price_asc">Prezzo totale crescente</option>
-      </select>
-    </div>
-    <div class="fgroup">
-      <span>Maison</span>
-      <div class="brandlist" id="brandlist"></div>
-    </div>
-  </aside>
+  <div class="count" id="count"></div>
+  <div class="list" id="list"></div>
 
-  <main>
-    <div class="toolbar">
-      <div class="search"><input type="text" id="search" placeholder="Cerca per referenza o modello…"></div>
-      <div class="count" id="resultCount"></div>
-    </div>
-    <div class="grid" id="grid"></div>
-    <div class="footnote">
-      <b>Dati live.</b> Gli annunci arrivano dal feed <code>/api/watches</code> (Apify → Supabase) e vengono mostrati solo quelli con <b>link diretto</b> all'inserzione. Quando per una referenza non si trova la media Chrono24, la card segnala <b>"Media C24 non trovata"</b>: apri i Costi, inserisci il prezzo medio a mano e il margine si ricalcola. Immagini via proxy <code>/api/image</code>; cambi valuta live da Frankfurter.
-    </div>
-  </main>
+  <nav id="nav">
+    <button class="nav" data-tab="oggi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Oggi</button>
+    <button class="nav" data-tab="aste"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m14 7 4 4"/><path d="M3 21h8"/><path d="m5 17 7-7"/><path d="m11 3 7 7-3 3-7-7z"/></svg>Aste</button>
+    <button class="nav active" data-tab="occasioni"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round"><path d="m12 3 2.9 5.9 6.1.9-4.5 4.4 1.1 6.3L12 17.5 6.4 20.5l1.1-6.3L3 9.8l6.1-.9z"/></svg>Occasioni</button>
+    <button class="nav" data-tab="arena"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg>Arena</button>
+    <button class="nav" data-tab="altro"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>Altro</button>
+  </nav>
 </div>
 
-<div class="ov" id="ov"><div class="modal" id="modal"></div></div>
+<div class="ov" id="sortOv"><div class="sheet"><div class="grip"></div><h3>Ordina</h3><div id="sortOpts"></div></div></div>
+<div class="ov" id="filterOv"><div class="sheet"><div class="grip"></div><h3>Filtri</h3>
+  <div class="srow2">
+    <label>Destinazione<select id="fDest">
+      <option value="IT">Italia · IVA 22%</option><option value="DE">Germania · IVA 19%</option>
+      <option value="FR">Francia · IVA 20%</option><option value="ES">Spagna · IVA 21%</option></select></label>
+    <label>Margine min (€)<input type="number" id="fMinMargin" placeholder="es. 500"></label>
+  </div>
+  <div class="srow2">
+    <label>Budget max sbarcato (€)<input type="number" id="fBudget" placeholder="es. 30000"></label>
+    <label>Provenienza<select id="fProv">
+      <option value="all">Tutto il mondo</option><option value="eu">Solo UE</option><option value="extra">Solo extra-UE</option></select></label>
+  </div>
+  <div class="fgroup">Marche</div>
+  <div id="brandlist"></div>
+  <button class="applybtn" id="applyFilters">Mostra risultati</button>
+</div></div>
+<div class="ov" id="detailOv"><div class="modal" id="detailModal"></div></div>
 
 <script>
 /* ---------- Config ---------- */
-const EU=["IT","DE","FR","ES","MC","NL","BE","AT","PT","IE","FI","LU"];
-const VAT={IT:.22,DE:.19,FR:.20,ES:.21,CH:.081,GB:.20,US:0};
-const C24_FEE=0.065; // commissione venditore Chrono24 (privati 6,5%); modificabile
+const EU=["IT","DE","FR","ES","MC","NL","BE","AT","PT","IE","FI","LU","GR","SE","DK","PL","CZ","SK","HU","RO","HR","SI","EE","LV","LT","BG","CY","MT"];
+const VAT={IT:.22,DE:.19,FR:.20,ES:.21};
+const C24_FEE=0.065, FIXED_COST=300, EST_FACTOR=0.862, EXTRA_SHIP=200;
 const FX={EUR:1,USD:.92,CHF:1.06,GBP:1.17,JPY:.0061,HKD:.118,AED:.25,SGD:.68,CAD:.67,AUD:.60,SEK:.088,DKK:.134};
-const FLAG={IT:"🇮🇹",DE:"🇩🇪",FR:"🇫🇷",ES:"🇪🇸",CH:"🇨🇭",GB:"🇬🇧",US:"🇺🇸",JP:"🇯🇵",HK:"🇭🇰",AE:"🇦🇪",SG:"🇸🇬"};
-const BLACKLIST=["replica","clone","superclone","aaa","homage","omaggio","fake","style","tribute","mod","seiko mod","custom","aftermarket","franken","box only","solo scatola","papers only","solo garanzia","bracciale","cinturino","quadrante","lunetta","ghiera","movimento","ricambi","parts","non funzionante","for repair"];
-const now=Date.now(), H=3600*1000;
+const BLACKLIST=["replica","clone","superclone"," aaa ","homage","omaggio","fake","tribute","seiko mod","franken","box only","solo scatola","papers only","bracciale","cinturino","quadrante","movimento","ricambi"," parts ","for repair","non funzionante"];
+let DEST="IT", SORT="recent";
+const selectedBrands=new Set();
 
-/* ---------- Dataset (mock). Add real photos by setting img:"https://…" ---------- */
+/* ---------- Dataset seed (fallback finché /api/watches non risponde) ---------- */
 const DATA=[
- {id:1,brand:"Rolex",model:"Submariner Date",ref:"124060",year:2021,country:"DE",cur:"EUR",price:11200,type:"buy_now",fullSet:true,cert:true,platform:"Chrono24 Certified",media:12800,c24:13100,style:"diver",dial:"#0e1016",date:true,title:"Rolex Submariner 124060 full set"},
- {id:2,brand:"Rolex",model:"GMT-Master II Pepsi",ref:"126710BLRO",year:2022,country:"JP",cur:"JPY",price:2050000,type:"buy_now",fullSet:true,cert:false,platform:"JackRoad",media:17500,c24:18200,style:"gmt",dial:"#0d0f16",date:true,title:"Rolex GMT Master II Pepsi"},
- {id:3,brand:"Omega",model:"Speedmaster Moonwatch",ref:"310.30.42",year:2023,country:"US",cur:"USD",price:5200,type:"buy_now",fullSet:true,cert:false,platform:"Jomashop",media:5600,c24:5800,style:"chrono",dial:"#0b0d12",title:"Omega Speedmaster Professional"},
- {id:4,brand:"Tudor",model:"Black Bay 58",ref:"79030N",year:2022,country:"IT",cur:"EUR",price:2900,type:"buy_now",fullSet:true,cert:true,platform:"Chrono24 Certified",media:3100,c24:3150,style:"diver",dial:"#15213a",title:"Tudor Black Bay 58 navy full set"},
- {id:5,brand:"Grand Seiko",model:"Snowflake",ref:"SBGA413",year:2022,country:"JP",cur:"JPY",price:480000,type:"buy_now",fullSet:true,cert:false,platform:"Komehyo",media:4200,c24:4300,style:"dress",dial:"#e9edf2",title:"Grand Seiko Snowflake SBGA413"},
- {id:6,brand:"Patek Philippe",model:"Nautilus",ref:"5711/1A-010",year:2019,country:"CH",cur:"CHF",price:85000,type:"auction_scheduled",premium:.20,fullSet:true,cert:true,platform:"Phillips",media:92000,c24:95000,endsIn:72*H,style:"integrated",dial:"#163a78",date:true,title:"Patek Philippe Nautilus 5711 blue"},
- {id:7,brand:"Audemars Piguet",model:"Royal Oak",ref:"15500ST",year:2021,country:"GB",cur:"GBP",price:28000,type:"buy_now",fullSet:true,cert:true,platform:"Watchfinder",media:32000,c24:33000,style:"integrated",dial:"#1a2a4a",date:true,title:"Audemars Piguet Royal Oak 15500ST"},
- {id:8,brand:"Cartier",model:"Santos Large",ref:"WSSA0018",year:2020,country:"FR",cur:"EUR",price:5100,type:"auction_urgent",premium:.25,currentBid:5100,fullSet:false,cert:true,platform:"Cambi Casa d'Aste",media:6200,c24:6400,endsIn:4.4*H,style:"dress",dial:"#eef0f3",date:true,title:"Cartier Santos Large WSSA0018"},
- {id:9,brand:"Omega",model:"Seamaster 300 Bronze",ref:"234.92.41",year:2023,country:"SG",cur:"SGD",price:9500,type:"auction_urgent",premium:.20,currentBid:9500,fullSet:true,cert:false,platform:"Invaluable",media:6500,c24:6600,endsIn:0.7*H,style:"diver",dial:"#0f2a24",gold:true,title:"Omega Seamaster 300 bronze"},
- {id:10,brand:"Rolex",model:"Daytona",ref:"116500LN",year:2020,country:"HK",cur:"HKD",price:0,type:"hidden_bid",premium:.22,estMin:26000,estMax:30000,bidCount:14,reserve:true,fullSet:true,cert:true,platform:"Sotheby's",media:28000,c24:29000,style:"chrono",dial:"#eef0f3",title:"Rolex Daytona 116500LN white dial"},
- {id:11,brand:"Audemars Piguet",model:"Royal Oak Offshore",ref:"26470ST",year:2018,country:"CH",cur:"CHF",price:0,type:"hidden_bid",premium:.22,estMin:18000,estMax:22000,bidCount:8,reserve:false,fullSet:false,cert:true,platform:"Ineichen Zurich",media:24000,c24:25000,style:"chrono",dial:"#11151f",date:true,title:"AP Royal Oak Offshore 26470ST"},
- {id:12,brand:"Panerai",model:"Luminor Marina",ref:"PAM01312",year:2021,country:"AE",cur:"AED",price:32000,type:"buy_now",fullSet:true,cert:false,platform:"Momentum Dubai",media:7800,c24:8000,style:"pilot",dial:"#0e1016",date:true,title:"Panerai Luminor Marina PAM01312"},
- {id:13,brand:"IWC",model:"Portugieser Chrono",ref:"IW500712",year:2020,country:"DE",cur:"EUR",price:9800,type:"auction_scheduled",premium:.22,fullSet:true,cert:true,platform:"Dr. Crott",media:9500,c24:9700,endsIn:120*H,style:"chrono",dial:"#eef0f3",title:"IWC Portugieser Chronograph"},
- {id:14,brand:"Jaeger-LeCoultre",model:"Reverso Classic",ref:"Q3858520",year:2019,country:"IT",cur:"EUR",price:6500,type:"buy_now",fullSet:true,cert:false,platform:"Subito.it",media:7000,c24:7100,style:"dress",dial:"#eceff3",title:"Jaeger-LeCoultre Reverso Classic"},
- {id:15,brand:"Rolex",model:"Submariner (replica)",ref:"AAA",year:2022,country:"US",cur:"USD",price:450,type:"buy_now",fullSet:false,cert:false,platform:"eBay",media:12800,c24:13100,style:"diver",dial:"#0e1016",title:"Rolex Submariner AAA replica super clone"},
- {id:16,brand:"Rolex",model:"GMT box only",ref:"1675",year:1975,country:"GB",cur:"GBP",price:700,type:"buy_now",fullSet:false,cert:false,platform:"eBay",media:16000,c24:16500,style:"gmt",dial:"#0e1016",title:"Rolex 1675 box only solo scatola papers only"},
- {id:17,brand:"Rolex",model:"Datejust 41",ref:"126334",year:2021,country:"DE",cur:"EUR",price:9300,type:"buy_now",fullSet:true,cert:true,platform:"Bucherer CPO",media:10200,c24:10400,style:"dress",dial:"#0a2a52",gold:true,date:true,title:"Rolex Datejust 41 126334 blue"},
- {id:18,brand:"Rolex",model:"Explorer II Polar",ref:"226570",year:2022,country:"GB",cur:"GBP",price:8400,type:"buy_now",fullSet:true,cert:false,platform:"Subdial",media:9100,c24:9300,style:"gmt",dial:"#eef1f5",date:true,title:"Rolex Explorer II 226570 polar"},
- {id:19,brand:"Rolex",model:"Sky-Dweller",ref:"326934",year:2021,country:"IT",cur:"EUR",price:15800,type:"auction_scheduled",premium:.18,fullSet:true,cert:true,platform:"Finarte",media:16500,c24:16900,endsIn:52*H,style:"dress",dial:"#1a1d26",date:true,title:"Rolex Sky-Dweller 326934"},
- {id:20,brand:"Omega",model:"Seamaster Diver 300M",ref:"210.30.42",year:2022,country:"FR",cur:"EUR",price:4200,type:"buy_now",fullSet:true,cert:true,platform:"Chrono24 Certified",media:4700,c24:4800,style:"diver",dial:"#0b2e55",date:true,title:"Omega Seamaster Diver 300M"},
- {id:21,brand:"Omega",model:"Constellation",ref:"131.20.41",year:2021,country:"US",cur:"USD",price:3800,type:"buy_now",fullSet:false,cert:false,platform:"Crown & Caliber",media:4200,c24:4300,style:"dress",dial:"#1a1d26",date:true,title:"Omega Constellation 41"},
- {id:22,brand:"Patek Philippe",model:"Aquanaut",ref:"5167A-001",year:2020,country:"CH",cur:"CHF",price:42000,type:"buy_now",fullSet:true,cert:true,platform:"The 1916 Company",media:46000,c24:47000,style:"integrated",dial:"#13171f",date:true,title:"Patek Philippe Aquanaut 5167A"},
- {id:23,brand:"Patek Philippe",model:"Calatrava",ref:"5227G",year:2019,country:"HK",cur:"HKD",price:290000,type:"buy_now",fullSet:true,cert:false,platform:"Wristcheck",media:33000,c24:34000,style:"dress",dial:"#f3f4f6",date:true,title:"Patek Philippe Calatrava 5227G"},
- {id:24,brand:"Audemars Piguet",model:"Royal Oak Chrono",ref:"26331ST",year:2020,country:"JP",cur:"JPY",price:6200000,type:"auction_urgent",premium:.20,currentBid:6200000,fullSet:true,cert:false,platform:"Yahoo! Japan Auctions",media:44000,c24:45000,endsIn:5.2*H,style:"chrono",dial:"#1a2a4a",date:true,title:"AP Royal Oak Chronograph 26331ST"},
- {id:25,brand:"Vacheron Constantin",model:"Overseas",ref:"4500V",year:2021,country:"CH",cur:"CHF",price:21000,type:"buy_now",fullSet:true,cert:true,platform:"A Collected Man",media:23500,c24:24000,style:"integrated",dial:"#13407a",date:true,title:"Vacheron Constantin Overseas 4500V"},
- {id:26,brand:"A. Lange & Söhne",model:"Lange 1",ref:"191.032",year:2019,country:"DE",cur:"EUR",price:0,type:"hidden_bid",premium:.20,estMin:28000,estMax:34000,bidCount:11,reserve:true,fullSet:true,cert:true,platform:"Dr. Crott",media:36000,c24:37000,style:"dress",dial:"#efe9da",date:true,title:"A. Lange Söhne Lange 1 191.032"},
- {id:27,brand:"Cartier",model:"Tank Must",ref:"WSTA0041",year:2022,country:"FR",cur:"EUR",price:2600,type:"buy_now",fullSet:true,cert:false,platform:"Vestiaire Collective",media:3000,c24:3050,style:"dress",dial:"#e9ecf1",title:"Cartier Tank Must WSTA0041"},
- {id:28,brand:"IWC",model:"Pilot Mark XX",ref:"IW328201",year:2023,country:"DE",cur:"EUR",price:4100,type:"buy_now",fullSet:true,cert:true,platform:"Chronext",media:4500,c24:4600,style:"pilot",dial:"#0a1020",date:true,title:"IWC Pilot Mark XX IW328201"},
- {id:29,brand:"Panerai",model:"Submersible",ref:"PAM00973",year:2021,country:"AE",cur:"AED",price:36000,type:"auction_scheduled",premium:.20,fullSet:true,cert:false,platform:"Luxury Souq",media:9200,c24:9400,endsIn:96*H,style:"diver",dial:"#0f2a1f",date:true,title:"Panerai Submersible PAM00973"},
- {id:30,brand:"Tudor",model:"Pelagos",ref:"25600TN",year:2021,country:"GB",cur:"GBP",price:3400,type:"buy_now",fullSet:true,cert:true,platform:"Watchfinder",media:3900,c24:4000,style:"diver",dial:"#0d1a30",date:true,title:"Tudor Pelagos 25600TN"},
- {id:31,brand:"Breitling",model:"Navitimer B01",ref:"AB0138",year:2022,country:"US",cur:"USD",price:6400,type:"buy_now",fullSet:true,cert:false,platform:"Bob's Watches",media:7000,c24:7100,style:"chrono",dial:"#0a0c12",date:true,title:"Breitling Navitimer B01 46"},
- {id:32,brand:"TAG Heuer",model:"Carrera",ref:"CBN2A1B",year:2021,country:"IT",cur:"EUR",price:3900,type:"buy_now",fullSet:false,cert:false,platform:"Subito.it",media:4200,c24:4250,style:"chrono",dial:"#0d1016",date:true,title:"TAG Heuer Carrera CBN2A1B"},
- {id:33,brand:"Grand Seiko",model:"Elegance SBGW231",ref:"SBGW231",year:2020,country:"JP",cur:"JPY",price:330000,type:"buy_now",fullSet:true,cert:false,platform:"Quark",media:3100,c24:3200,style:"dress",dial:"#f4f5f7",title:"Grand Seiko SBGW231"},
- {id:34,brand:"Zenith",model:"Chronomaster Sport",ref:"03.3100",year:2022,country:"CH",cur:"CHF",price:8200,type:"auction_urgent",premium:.18,currentBid:8200,fullSet:true,cert:true,platform:"Ineichen Zurich",media:9000,c24:9200,endsIn:2.1*H,style:"chrono",dial:"#eef0f3",date:true,title:"Zenith Chronomaster Sport"},
- {id:35,brand:"Hublot",model:"Big Bang",ref:"301.SX",year:2019,country:"AE",cur:"AED",price:42000,type:"buy_now",fullSet:false,cert:false,platform:"Momentum Dubai",media:10500,c24:10700,style:"chrono",dial:"#0a0c12",date:true,title:"Hublot Big Bang 44"},
- {id:36,brand:"Jaeger-LeCoultre",model:"Master Control",ref:"Q1548530",year:2021,country:"IT",cur:"EUR",price:5600,type:"buy_now",fullSet:true,cert:true,platform:"Chrono24 Certified",media:6200,c24:6300,style:"dress",dial:"#e9e4d6",date:true,title:"Jaeger-LeCoultre Master Control"},
- {id:37,brand:"Omega",model:"Seamaster (parts)",ref:"-",year:1968,country:"US",cur:"USD",price:180,type:"buy_now",fullSet:false,cert:false,platform:"eBay",media:3200,c24:3300,style:"dress",dial:"#1a1d26",title:"Omega Seamaster movimento ricambi parts for repair"},
- {id:38,brand:"Rolex",model:"Datejust (homage)",ref:"-",year:2023,country:"HK",cur:"HKD",price:900,type:"buy_now",fullSet:false,cert:false,platform:"eBay",media:9000,c24:9200,style:"dress",dial:"#0a2a52",title:"Datejust homage custom aftermarket mod"}
+ {id:1,brand:"Rolex",model:"Submariner 40",ref:"16808",year:1985,country:"DE",cur:"EUR",price:19425,type:"buy_now",fullSet:false,seller:"Chrono24",valore:22766,minimo:22340,annunci:38,img:null,url:"https://www.chrono24.it"},
+ {id:2,brand:"Rolex",model:"Submariner 41",ref:"126613",year:2021,country:"IT",cur:"EUR",price:8500,type:"buy_now",fullSet:false,nuova:true,seller:"Chrono24",valore:14878,minimo:14290,annunci:262,img:null,url:"https://www.chrono24.it"}
 ];
 
-/* ---------- Watch illustration (generic, no brand IP) ---------- */
-function isLight(hex){const h=hex.replace('#','');const r=parseInt(h.substr(0,2),16),g=parseInt(h.substr(2,2),16),b=parseInt(h.substr(4,2),16);return (0.299*r+0.587*g+0.114*b)>150;}
-function pt(cx,cy,r,deg){const a=(deg-90)*Math.PI/180;return [cx+r*Math.cos(a),cy+r*Math.sin(a)];}
-function watchSVG(w){
-  const cx=85,cy=67;
-  const gold=!!w.gold;
-  const caseC=gold?"#d8b64c":"#cfd3da", caseE=gold?"#a8842f":"#9aa0ab";
-  const dial=w.dial||"#12151d", bezel=w.bezel||(gold?"#b9972f":"#2b3140");
-  const fg=isLight(dial)?"#2a2f3a":"#d7dae0", acc=gold?"#caa23a":"#cdd2da";
-  const strap=w.style==="dress"?"#4a3526":"#394049", strapE=w.style==="dress"?"#2f2015":"#272c34";
-  // markers
-  let marks="";
-  for(let i=0;i<12;i++){const d=i*30;const[a1,b1]=pt(cx,cy,37,d);const[a2,b2]=pt(cx,cy,32,d);
-    marks+=`<line x1="${a1.toFixed(1)}" y1="${b1.toFixed(1)}" x2="${a2.toFixed(1)}" y2="${b2.toFixed(1)}" stroke="${fg}" stroke-width="${i%3===0?2.2:1.1}" stroke-linecap="round"/>`;}
-  // hands 10:10
-  const[hx,hy]=pt(cx,cy,22,300);const[mx,my]=pt(cx,cy,31,60);
-  let hands=`<line x1="${cx}" y1="${cy}" x2="${hx.toFixed(1)}" y2="${hy.toFixed(1)}" stroke="${fg}" stroke-width="3.4" stroke-linecap="round"/>
-    <line x1="${cx}" y1="${cy}" x2="${mx.toFixed(1)}" y2="${my.toFixed(1)}" stroke="${fg}" stroke-width="2.4" stroke-linecap="round"/>`;
-  const[sx,sy]=pt(cx,cy,33,200);hands+=`<line x1="${cx}" y1="${cy}" x2="${sx.toFixed(1)}" y2="${sy.toFixed(1)}" stroke="${acc}" stroke-width="1" stroke-linecap="round"/>`;
-  // complications
-  let comp="";
-  if(w.style==="chrono"){[[cx,cy+16],[cx-16,cy],[cx+16,cy]].forEach(([x,y])=>{comp+=`<circle cx="${x}" cy="${y}" r="7" fill="none" stroke="${fg}" stroke-width="1" opacity=".7"/>`;});}
-  if(w.date){const[dx,dy]=pt(cx,cy,30,90);comp+=`<rect x="${(dx-5).toFixed(1)}" y="${(dy-4).toFixed(1)}" width="10" height="8" rx="1.5" fill="${isLight(dial)?'#ffffff':'#e9edf2'}" stroke="${caseE}" stroke-width=".6"/>`;}
-  // bezel extras
-  let bez="";
-  if(w.style==="diver"||w.style==="gmt"){bez=`<circle cx="${cx}" cy="${cy}" r="46" fill="none" stroke="${w.style==='gmt'?'#2e4a7a':bezel}" stroke-width="7"/>`;
-    const[px,py]=pt(cx,cy,46,0);bez+=`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="2.3" fill="${acc}"/>`;}
-  else {bez=`<circle cx="${cx}" cy="${cy}" r="46" fill="none" stroke="${bezel}" stroke-width="5"/>`;}
-  // crown
-  const[crx,cry]=pt(cx,cy,49,90);
-  return `<svg viewBox="0 0 170 134" xmlns="http://www.w3.org/2000/svg">
-    <rect x="${cx-11}" y="4" width="22" height="30" rx="6" fill="${strap}" stroke="${strapE}"/>
-    <rect x="${cx-11}" y="100" width="22" height="30" rx="6" fill="${strap}" stroke="${strapE}"/>
-    <rect x="${(crx-1).toFixed(1)}" y="${(cry-4).toFixed(1)}" width="6" height="8" rx="2" fill="${caseC}" stroke="${caseE}" stroke-width=".6"/>
-    <circle cx="${cx}" cy="${cy}" r="50" fill="${caseC}" stroke="${caseE}" stroke-width="1.5"/>
-    ${bez}
-    <circle cx="${cx}" cy="${cy}" r="40" fill="${dial}" stroke="${caseE}" stroke-width=".8"/>
-    ${marks}${comp}${hands}
-    <circle cx="${cx}" cy="${cy}" r="2.4" fill="${acc}"/>
-  </svg>`;
-}
-
-/* ---------- Calc ---------- */
+/* ---------- Util ---------- */
 const isEU=c=>EU.includes(c);
 const toEUR=(a,c)=>a*(FX[c]||1);
-const shippingFor=v=>v<5000?90:v<20000?120:150;
-function priceBasis(w){return (w.type==="auction_urgent")?(w.currentBid||w.price):w.price;}
-function landed(w,dest){
-  const vat=VAT[dest]??0, priceEUR=toEUR(priceBasis(w),w.cur);
-  const customs=isEU(dest)?!isEU(w.country):(w.country!==dest);
-  const isAuction=w.type.startsWith("auction");
-  const premium=isAuction?priceEUR*(w.premium||0):0;
-  const shipping=shippingFor(priceEUR+premium);
-  const clearance=customs?25:0;
-  const base=priceEUR+premium+shipping+clearance;
-  const duty=customs?0.80:0;
-  const importVAT=customs?(base+duty)*vat:0;
-  const total=base+duty+importVAT;
-  return {priceEUR,premium,shipping,clearance,duty,importVAT,total,vat,customs,netB2B:total-importVAT};
+const fmt=n=>{const r=Math.round(n),neg=r<0?"-":"";return neg+String(Math.abs(r)).replace(/\B(?=(\d{3})+(?!\d))/g,".")+" €";};
+const priceBasis=w=>(w.type==="auction_urgent")?(w.currentBid||w.price):w.price;
+function authOk(w){const t=(" "+(w.title||w.model||"")+" ").toLowerCase();return !BLACKLIST.some(k=>t.includes(k));}
+
+function regionOf(c){ if(isEU(c))return{txt:"Unione Europea",cls:"eu"}; if(c==="US")return{txt:"Stati Uniti",cls:"us"}; return{txt:"Resto del mondo",cls:"world"}; }
+function landedShown(w){
+  const price=toEUR(priceBasis(w),w.cur);
+  const customs = isEU(DEST)? !isEU(w.country) : (w.country!==DEST);
+  if(!customs) return {val:Math.round(price),customs:false};
+  const vat=VAT[DEST]??.22;
+  return {val:Math.round(price*(1+vat)+EXTRA_SHIP+25),customs:true};
 }
-const refValue=(w,m)=>m==="media"?w.media:m==="c24"?w.c24:(w.media||w.c24);
-function authStatus(w,m){const t=(w.title||"").toLowerCase();
-  if(BLACKLIST.some(k=>t.includes(k)))return{ok:false};
-  const ref=refValue(w,m),p=toEUR(priceBasis(w),w.cur);
-  if(ref&&p>0&&p<ref*0.30)return{ok:false};
-  return{ok:true};}
-function marginOf(w,dest,m){const L=landed(w,dest);
-  const cost=(document.getElementById("regime").value==="b2b")?L.netB2B:L.total;
-  const ov=getOverride(w);
-  let ref=(ov.avg!=null&&ov.avg>0)?ov.avg:refValue(w,m);
-  ref=(ref&&ref>0)?ref:0;
-  if(!ref) return {noRef:true,ref:0,net:0,eur:0,pct:0,cost,L};   // nessuna media: niente margine fittizio
-  const net=Math.round(ref*(1-C24_FEE));                         // netto dopo commissione rivendita Chrono24
-  const eur=net-cost,pct=cost>0?(eur/cost)*100:0;                // profitto e ROI sulla spesa
-  return{noRef:false,eur,pct,ref,net,cost,L};}
-const gClass=p=>p>=3?"g-pos":p>=-1?"g-mid":"g-neg";
-const gLabel=p=>p>=3?"Affare":p>=-1?"In linea":"Non conviene";
-const fmt=n=>"€"+Math.round(n).toLocaleString("it-IT");
-const fmtOrig=(a,c)=>((c==="JPY"||c==="HKD")?Math.round(a).toLocaleString("it-IT"):a.toLocaleString("it-IT"))+" "+c;
-/* ---------- Referenza: estrazione dal titolo + stima da modello ---------- */
-function refFromText(txt){
-  if(!txt) return null;
-  let S=(" "+txt+" ").toUpperCase().replace(/,/g," ").replace(/\b\d{1,2}\s?MM\b/g," ");
-  let m;
-  if(m=S.match(/\bQ\d{6,7}\b/)) return m[0];                          // JLC Q3858520
-  if(m=S.match(/\bIW\d{6}\b/)) return m[0];                           // IWC IW500712
-  if(m=S.match(/\bPAM\s?0?\d{3,5}\b/)) return m[0].replace(/\s/g,""); // Panerai PAM01312
-  if(m=S.match(/\b\d{3}\.\d{2}\.\d{2}(?:\.\d{2}){0,2}\b/)) return m[0];// Omega 310.30.42
-  if(m=S.match(/\b\d{4,5}\/\d[A-Z]{0,2}(?:-\d{3})?\b/)) return m[0];  // Patek 5711/1A-010
-  if(m=S.match(/\b[A-Z]{2,4}\d{4,6}\b/)) return m[0];                 // Cartier WSSA0018, Breitling AB0138
-  if(m=S.match(/\b\d{4,6}[A-Z]{1,5}\b/)) return m[0];                 // 116500LN, 15500ST, 8638SA
-  if(m=S.match(/\b\d{4,5}[A-Z]\b/)) return m[0];                      // Patek 5227G, 5167A
-  if(m=S.match(/\b\d{5,6}\b/)) return m[0];                           // 124060, 126334
-  const all=S.match(/\b\d{4}\b/g)||[];
-  for(const n of all){const y=+n; if(y<1900||y>2099) return n;}       // 4 cifre non-anno (1675, 5402)
-  return null;
+function affid(n){ if(n>=20)return"alta"; if(n>=8)return"media"; if(n>=3)return"indicativa"; if(n>=1)return"bassa"; return"stimata"; }
+function liquidity(n){ if(n>=30)return"Tra i più scambiati"; if(n>=10)return"Si vende bene"; if(n>=3)return"Mercato sottile"; return"Richiede pazienza"; }
+function condition(w){ return w.fullSet?"Scatola e garanzia":"Solo orologio"; }
+
+function metrics(w){
+  const valore = w.valore ?? w.media ?? w.c24 ?? 0;
+  if(!valore) return null; // nessun riferimento → card nascosta
+  const annunci = w.annunci ?? 0;
+  const minimo = (annunci>0 && (w.minimo ?? w.c24)) ? (w.minimo ?? w.c24) : null;
+  const L=landedShown(w), landed=L.val;
+  const base = minimo || valore;
+  const factor = minimo ? (1-C24_FEE) : EST_FACTOR;
+  const margine = Math.round(base*factor) - landed - FIXED_COST;
+  const sotto = Math.round((landed/base - 1)*100);
+  return { valore, minimo, annunci, landed, customs:L.customs, margine, sotto,
+           sottoLabel: minimo?"Sotto Chrono24":"Sotto Stima" };
 }
-const REF_GUESS=[
-  [/lady.?datejust.*\b26\b/i,"6917"],[/datejust.*\b36\b/i,"16234"],[/datejust.*\b41\b/i,"126334"],
-  [/submariner.*(no date|\bnon? data\b)/i,"124060"],[/submariner/i,"126610LN"],[/gmt.?master ii/i,"126710"],
-  [/daytona/i,"116500LN"],[/explorer ii/i,"226570"],[/sky.?dweller/i,"326934"],[/speedmaster/i,"310.30.42"],
-  [/seamaster.*300/i,"210.30.42"],[/royal oak offshore/i,"26470ST"],[/royal oak/i,"15500ST"],
-  [/nautilus/i,"5711/1A"],[/aquanaut/i,"5167A"],[/reverso/i,"Q3858520"],[/black bay.*58/i,"79030N"]
-];
-function guessRef(w){const t=((w.brand||"")+" "+(w.model||"")+" "+(w.title||"")).toLowerCase();
-  for(const[re,ref]of REF_GUESS) if(re.test(t)) return ref; return null;}
-function extractRef(w){
-  const raw=(w.ref||"").trim();
-  if(raw&&raw!=="-"&&raw.length>=3) return {ref:raw,est:false};
-  const fromT=refFromText(w.title||w.model); if(fromT) return {ref:fromT,est:false};
-  const g=guessRef(w); if(g) return {ref:g,est:true};
-  return {ref:null,est:false};
+
+/* ---------- Render ---------- */
+function photoHTML(w){
+  if(w.img) return `<img class="photo" src="/api/image?url=${encodeURIComponent(w.img)}" alt="" loading="lazy" onerror="this.outerHTML='<div class=\\'photo ph\\'>⌚</div>'">`;
+  return `<div class="photo ph"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="6"/><path d="M9 5l.5-2h5l.5 2M9 19l.5 2h5l.5-2"/></svg></div>`;
 }
-/* ---------- Override manuali (referenza / prezzo medio) salvati nel browser ---------- */
-const ovKey=w=>"hd_ov_"+(w.id!=null?w.id:((w.brand||"")+"|"+(w.model||"")+"|"+(w.ref||"")+"|"+(w.platform||"")));
-function getOverride(w){try{return JSON.parse(localStorage.getItem(ovKey(w)))||{};}catch(e){return{};}}
-function setOverride(w,o){try{const cur=getOverride(w);localStorage.setItem(ovKey(w),JSON.stringify({...cur,...o}));}catch(e){}}
-
-const c24url=w=>{const r=extractRef(w);return `https://www.chrono24.it/search/index.htm?query=${encodeURIComponent((w.brand+" "+w.model+" "+(r.ref||"")).replace(/[()]/g,"").trim())}`;};
-
-/* ---------- State ---------- */
-let activeTab="auction_urgent";
-const TABS=[{id:"auction_urgent",label:"Aste in scadenza"},{id:"auction_scheduled",label:"Altre aste attive"},{id:"buy_now",label:"Acquisto diretto"},{id:"hidden_bid",label:"Offerte nascoste"}];
-const selectedBrands=new Set();
-const visibleFor=t=>{const m=document.getElementById("ref").value;return DATA.filter(w=>w.type===t&&authStatus(w,m).ok);};
-
-function renderTabs(){const el=document.getElementById("tabs");el.innerHTML="";
-  TABS.forEach(t=>{const n=visibleFor(t.id).length;const b=document.createElement("button");
-    b.className="tab"+(t.id===activeTab?" active":"");b.innerHTML=`${t.label} <span class="cnt num">${n}</span>`;
-    b.onclick=()=>{activeTab=t.id;renderTabs();renderGrid();};el.appendChild(b);});}
-function renderBrands(){const el=document.getElementById("brandlist");
-  const brands=[...new Set(DATA.filter(w=>authStatus(w,"media_or_c24").ok).map(w=>w.brand))].sort();el.innerHTML="";
-  brands.forEach(b=>{const lab=document.createElement("label");lab.className="chk";
-    lab.innerHTML=`<input type="checkbox" value="${b}"> ${b}`;
-    lab.querySelector("input").onchange=e=>{e.target.checked?selectedBrands.add(b):selectedBrands.delete(b);renderGrid();};
-    el.appendChild(lab);});}
-
-function renderGrid(){
-  const dest=document.getElementById("dest").value,mode=document.getElementById("ref").value;
-  const q=document.getElementById("search").value.toLowerCase().trim();
-  const fCert=document.getElementById("fCert").checked,fFull=document.getElementById("fFull").checked,fPos=document.getElementById("fPos").checked;
-  const prov=document.getElementById("fProv").value,budget=parseFloat(document.getElementById("fBudget").value);
-  const minM=parseFloat(document.getElementById("fMinMargin").value),sort=document.getElementById("fSort").value;
-  let items=visibleFor(activeTab).map(w=>({w,m:marginOf(w,dest,mode)}));
-  items=items.filter(({w,m})=>{
-    if(!w.url)return false; // mostra solo annunci con link diretto all'inserzione
-    if(q){const rr=(getOverride(w).ref||extractRef(w).ref||w.ref||"").toLowerCase();
-      if(!(rr.includes(q)||(w.model||"").toLowerCase().includes(q)||(w.brand||"").toLowerCase().includes(q)))return false;}
-    if(fCert&&!w.cert)return false; if(fFull&&!w.fullSet)return false; if(fPos&&m.eur<=0)return false;
-    if(prov==="eu"&&!isEU(w.country))return false; if(prov==="extra"&&isEU(w.country))return false;
-    if(selectedBrands.size&&!selectedBrands.has(w.brand))return false;
-    if(!isNaN(budget)&&m.L.total>budget)return false; if(!isNaN(minM)&&m.pct<minM)return false; return true;});
-  items.sort((a,b)=>{
-    if(sort==="margin_pct"||sort==="margin_eur"){ if(a.m.noRef!==b.m.noRef) return a.m.noRef?1:-1; } // senza media in fondo
-    if(sort==="margin_pct")return b.m.pct-a.m.pct;
-    if(sort==="margin_eur")return b.m.eur-a.m.eur;
-    if(sort==="price_asc")return a.m.L.total-b.m.L.total;
-    if(sort==="deadline")return (a.w.endsIn||9e15)-(b.w.endsIn||9e15);
-    return 0;});
-  document.getElementById("resultCount").textContent=`${items.length} ${items.length===1?"risultato":"risultati"}`;
-  const grid=document.getElementById("grid");
-  if(!items.length){grid.innerHTML=`<div class="empty" style="grid-column:1/-1"><div class="mono">∅</div><p>Nessun orologio con questi filtri.</p></div>`;return;}
-  grid.innerHTML="";items.forEach(({w,m})=>grid.appendChild(card(w,m,dest,mode)));}
-
-function card(w,m,dest,mode){
-  const el=document.createElement("div");el.className="wcard";const hidden=w.type==="hidden_bid";
-  const link=w.url||c24url(w);
-  const ri=extractRef(w),ovr=getOverride(w),refStr=ovr.ref||ri.ref;
-  const refDisp=refStr?(((ri.est&&!ovr.ref)?"ref. stimata ":"ref. ")+refStr):"ref. n/d";
-  const priceLine=hidden?`<div class="estrow"><span>Stima casa: <b class="num">${fmt(toEUR(w.estMin,w.cur))} – ${fmt(toEUR(w.estMax,w.cur))}</b></span><span>Offerte: ${w.bidCount} · Riserva ${w.reserve?"raggiunta":"non raggiunta"}</span></div>`
-    :`<div class="prow"><span class="k">${w.type==="auction_urgent"?"Offerta attuale":w.type==="auction_scheduled"?"Base d'asta":"Prezzo"}</span><span class="v num">${fmtOrig(priceBasis(w),w.cur)}</span></div>`;
-  const foot=(w.type==="auction_urgent")?`<div class="countdown" data-ends="${now+w.endsIn}"><span class="dot"></span><span class="cd">--:--:--</span></div>`:"";
-  let marginBlock;
-  if(m.noRef){
-    marginBlock=`<div class="marginbar g-na" data-detail="${w.id}"><span class="lbl">Media C24 non trovata</span><span class="val" style="font-size:12px">imposta prezzo →</span></div>`;
-  }else{
-    const gc=gClass(m.pct),label=hidden?"Margine teorico":gLabel(m.pct);
-    marginBlock=`<div class="marginbar ${gc}"><span class="lbl">${label} · margine</span><span class="val num">${m.eur>=0?"+":""}${fmt(m.eur)} · ${m.pct>=0?"+":""}${m.pct.toFixed(1)}%</span></div>`;
-  }
-  const media=w.img?`<img src="/api/image?url=${encodeURIComponent(w.img)}" alt="${w.brand} ${w.model}" loading="lazy" onerror="this.style.display='none'">`:watchSVG(w);
+function card(w,m){
+  const reg=regionOf(w.country);
+  const refTxt=w.ref&&w.ref!=="-"?(" · "+w.ref):"";
+  const status=[condition(w),liquidity(m.annunci)].join(" · ");
+  const inLabel=m.customs?"Sbarcato":"In Italia";
+  const mg=m.margine, mgPill=mg>=0?"g":"r";
+  const sottoPill=m.sotto<=0?"g":"r";
+  const minDisp=m.minimo?fmt(m.minimo):"—";
+  const annDisp=m.annunci>0?(m.annunci+" annunci"):"nessun annuncio";
+  const el=document.createElement("div");el.className="card";
   el.innerHTML=`
-    <div class="thumb">
-      <span class="badge plat">${w.platform}</span>
-      ${w.cert?'<span class="badge cert">Autenticità ✓</span>':''}
-      ${media}
-      <span class="ref num">${refDisp}</span>
-    </div>
-    <div class="wbody">
-      <div class="wtitle"><span class="bm">${w.brand} ${w.model}</span><span class="yr num">${w.year||''}</span></div>
-      <div class="wmeta"><span>${FLAG[w.country]||""} ${w.country} ${isEU(w.country)?"· UE":"· Extra-UE"}</span>${w.fullSet?'<span class="fs">Full Set</span>':'<span>Solo orologio</span>'}</div>
-      <div class="prices">
-        ${priceLine}
-        <div class="prow"><span class="k">${mode==="c24"?"Chrono24":mode==="media"?"Media mercato":"Rif. (media/C24)"}</span><span class="v num">${fmt(m.ref)}</span></div>
-        <div class="prow total"><span class="k">Totale chiavi in mano</span><span class="v num">${fmt(m.L.total)}</span></div>
+    <div class="ctop">
+      ${photoHTML(w)}
+      <div class="cinfo">
+        <div class="ctitle">${w.brand} ${w.model}${refTxt}</div>
+        <div class="cseller"><span class="sv">${w.seller||w.platform||"—"}</span> · <span class="${reg.cls}">${reg.txt}</span>${w.nuova?' · <span class="nuova">nuova</span>':''}</div>
+        <div class="cstatus">${status}</div>
       </div>
-      ${marginBlock}
-      <div class="wfoot"><span class="btn" data-specs="${w.id}">Caratteristiche</span><span class="btn" data-detail="${w.id}">Costi</span></div>
-      ${w.type==="auction_urgent"?`<div class="wfoot" style="justify-content:space-between;align-items:center;margin-top:6px">${foot}<a class="btn gold" style="flex:0 0 auto;padding:6px 12px" href="${link}" target="_blank" rel="noopener noreferrer">Vai all'asta ↗</a></div>`
-        :hidden?`<div class="wfoot" style="margin-top:6px"><a class="btn" href="${link}" target="_blank" rel="noopener noreferrer">Vedi comps ↗</a><span class="btn gold" data-detail="${w.id}">Max Bid</span></div>`
-        :`<a class="btn gold" style="display:block;margin-top:6px" href="${link}" target="_blank" rel="noopener noreferrer">Vai all'annuncio ↗</a>`}
+    </div>
+    <div class="mets">
+      <div class="met"><div class="lab">Prezzo</div><div class="val num">${fmt(toEUR(priceBasis(w),w.cur))}</div></div>
+      <div class="met"><div class="lab">${inLabel}</div><div class="val num">${fmt(m.landed)}</div></div>
+      <div class="met"><div class="lab">Margine</div><span class="pill ${mgPill} num">${mg>=0?"+":""}${fmt(mg)}</span></div>
+      <div class="met"><div class="lab">Valore di mercato</div><div class="valsm num">${fmt(m.valore)}</div><div class="vsub">affidabilità ${affid(m.annunci)}</div></div>
+      <div class="met"><div class="lab">Minimo Chrono24</div><div class="valsm num">${minDisp}</div><div class="vsub">${annDisp}</div></div>
+      <div class="met"><div class="lab">${m.sottoLabel}</div><span class="pill ${sottoPill} num">${m.sotto>0?"+":""}${m.sotto}%</span></div>
     </div>`;
-  el.querySelectorAll("[data-detail]").forEach(b=>b.onclick=()=>openModal(w.id,"costs"));
-  el.querySelectorAll("[data-specs]").forEach(b=>b.onclick=()=>openModal(w.id,"specs"));
-  return el;}
-
-function openModal(id,view){
-  const w=DATA.find(x=>x.id===id);
-  const dest=document.getElementById("dest").value,mode=document.getElementById("ref").value,regime=document.getElementById("regime").value;
-  const m=marginOf(w,dest,mode),L=m.L,hidden=w.type==="hidden_bid";
-  const ri=extractRef(w),ovr=getOverride(w),refStr=ovr.ref||ri.ref||"n/d",refEst=ri.est&&!ovr.ref;
-  if(view==="specs"){
-    const tipo={diver:"Sportivo · subacqueo",chrono:"Cronografo",dress:"Classico · dress",gmt:"GMT · travel",integrated:"Sportivo · bracciale integrato",pilot:"Pilot"}[w.style]||"—";
-    const cassa=w.gold?"Oro / acciaio-oro (indicativo)":"Acciaio (indicativo)";
-    document.getElementById("modal").innerHTML=`
-      <div class="mhead"><div><h2>${w.brand} ${w.model}</h2><div class="sub">ref. ${refStr}${refEst?" (stimata)":""}${w.year?(" · "+w.year):""}</div></div><button class="mx" onclick="closeModal()">×</button></div>
-      <div class="mbody">
-        <div class="line"><span class="k">Marca</span><span class="v">${w.brand}</span></div>
-        <div class="line"><span class="k">Modello</span><span class="v">${w.model}</span></div>
-        <div class="line"><span class="k">Referenza</span><span class="v num">${refStr}${refEst?" · stimata":""}</span></div>
-        <div class="line"><span class="k">Anno</span><span class="v num">${w.year}</span></div>
-        <div class="line"><span class="k">Tipologia</span><span class="v">${tipo}</span></div>
-        <div class="line"><span class="k">Cassa</span><span class="v">${cassa}</span></div>
-        <div class="line"><span class="k">Corredo</span><span class="v">${w.fullSet?"Full Set · scatola e garanzia":"Solo orologio"}</span></div>
-        <div class="line"><span class="k">Provenienza</span><span class="v">${FLAG[w.country]||""} ${w.country} · ${isEU(w.country)?"UE":"Extra-UE"}</span></div>
-        <div class="line"><span class="k">Autenticità</span><span class="v">${w.cert?"Verificata":"Da verificare"}</span></div>
-        <div class="line"><span class="k">Fonte</span><span class="v">${w.platform}</span></div>
-        <div class="line sum"><span class="k">Totale chiavi in mano</span><span class="v num">${fmt(m.L.total)}</span></div>
-        <p class="mh-note">Specifiche tecniche complete (diametro, calibro, riserva di carica, materiale esatto) in arrivo dal feed annunci.</p>
-        <a class="btn gold" style="display:block;margin-top:14px" href="${c24url(w)}" target="_blank" rel="noopener noreferrer">Confronta su Chrono24 ↗</a>
-      </div>`;
-    document.getElementById("ov").classList.add("open");return;
-  }
-  const refBlockHtml = m.noRef
-   ? `<div class="line"><span class="k">Riferimento (media/C24)</span><span class="v" style="color:var(--muted)">Non trovata</span></div>
-      <div style="margin-top:8px;padding:12px;border:1px dashed var(--gold-soft);border-radius:10px;background:linear-gradient(180deg,rgba(212,175,55,.05),transparent)">
-        <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px;line-height:1.5">Nessuna media Chrono24 per questa referenza. Cercala col pulsante qui sotto, poi inseriscila a mano: il margine si ricalcola.</div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <input type="text" id="ovRef" placeholder="Referenza" value="${refStr==="n/d"?"":refStr}" style="flex:1;min-width:110px">
-          <input type="number" id="ovAvg" placeholder="Prezzo medio €" style="flex:1;min-width:110px">
-          <button class="btn gold" id="ovSave" style="flex:0 0 auto;padding:8px 14px">Salva</button>
-        </div>
-      </div>`
-   : `<div class="line"><span class="k">${mode==="c24"?"Quotazione Chrono24":mode==="media"?"Media di mercato":"Riferimento (media/C24)"}${ovr.avg!=null?" · manuale":""}</span><span class="v num">${fmt(m.ref)}</span></div>
-      <div class="line"><span class="k">Netto rivendita Chrono24 (−6,5%)</span><span class="v num">${fmt(m.net)}</span></div>
-      <div class="line sum"><span class="k">Margine di rivendita (ROI)</span><span class="v num" style="color:${m.pct>=3?'var(--emerald)':m.pct>=-1?'var(--amber)':'var(--red)'}">${m.eur>=0?'+':''}${fmt(m.eur)} · ${m.pct>=0?'+':''}${m.pct.toFixed(1)}%</span></div>`;
-  let rows=`
-    <div class="line"><span class="k">Prezzo base <span class="orig">${fmtOrig(priceBasis(w),w.cur)}</span></span><span class="v num">${fmt(L.priceEUR)}</span></div>
-    ${L.premium?`<div class="line"><span class="k">Buyer's Premium (${Math.round((w.premium||0)*100)}%)</span><span class="v num">${fmt(L.premium)}</span></div>`:''}
-    <div class="line"><span class="k">Spedizione assicurata</span><span class="v num">${fmt(L.shipping)}</span></div>
-    ${L.customs?`<div class="line"><span class="k">Oneri di sdoganamento</span><span class="v num">${fmt(L.clearance)}</span></div>
-    <div class="line"><span class="k">Dazi doganali UE (TARIC 9101/02)</span><span class="v num">${fmt(L.duty)}</span></div>
-    <div class="line"><span class="k">IVA importazione (${Math.round(L.vat*100)}%)</span><span class="v num">${fmt(L.importVAT)}</span></div>`
-    :`<div class="line"><span class="k">Dazi / IVA import</span><span class="v num">€0 · intra-UE</span></div>`}
-    <div class="line sum"><span class="k">Totale chiavi in mano</span><span class="v num">${fmt(L.total)}</span></div>
-    ${regime==="b2b"&&L.customs?`<div class="line"><span class="k">IVA import detraibile</span><span class="v num">− ${fmt(L.importVAT)}</span></div><div class="line"><span class="k">Costo netto imponibile B2B</span><span class="v num">${fmt(L.netB2B)}</span></div>`:''}
-    ${refBlockHtml}`;
-  let maxbid="";
-  if(hidden){maxbid=`<div class="maxbid"><h3>Calcolatore Max Hammer Bid</h3>
-    <p class="mh-note">Offerta massima sul martello per restare in profitto, al netto di premium, IVA e dazi.</p>
-    <div class="big num" id="mbVal">—</div>
-    <div class="slider"><span style="font-size:11px;color:var(--muted)">Margine min</span><input type="range" id="mbRange" min="5" max="35" value="15"><span class="num" id="mbPct" style="min-width:38px">15%</span></div>
-    <p class="mh-note">Stima offerta attuale: <b class="num">${fmt(toEUR(w.estMin,w.cur))} – ${fmt(toEUR(w.estMax,w.cur))}</b> · ${w.bidCount} rilanci</p></div>`;}
-  document.getElementById("modal").innerHTML=`
-    <div class="mhead"><div><h2>${w.brand} ${w.model}</h2><div class="sub">ref. ${refStr}${refEst?" (stimata)":""} · ${w.year} · ${FLAG[w.country]||""} ${w.country} · ${w.platform}</div></div>
-    <button class="mx" onclick="closeModal()">×</button></div>
-    <div class="mbody">${rows}${maxbid}</div>`;
-  document.getElementById("ov").classList.add("open");
-  if(m.noRef){const sv=document.getElementById("ovSave"); if(sv) sv.onclick=()=>{
-    const r=(document.getElementById("ovRef").value||"").trim(); const a=parseFloat(document.getElementById("ovAvg").value);
-    const o={}; if(r)o.ref=r; if(!isNaN(a)&&a>0)o.avg=a;
-    if(!Object.keys(o).length){closeModal();return;}
-    setOverride(w,o); closeModal(); renderTabs(); renderGrid();
-  };}
-  if(hidden){const range=document.getElementById("mbRange");
-    const calc=()=>{const mm=parseInt(range.value)/100;document.getElementById("mbPct").textContent=range.value+"%";
-      const target=m.ref*(1-mm),prem=w.premium||0;let Hb;
-      if(L.customs){Hb=(target/(1+L.vat)-L.shipping-L.clearance-L.duty)/(1+prem);}else{Hb=(target-L.shipping)/(1+prem);}
-      document.getElementById("mbVal").textContent=fmt(Math.max(0,Hb));};
-    range.oninput=calc;calc();}}
-function closeModal(){document.getElementById("ov").classList.remove("open");}
-document.getElementById("ov").onclick=e=>{if(e.target.id==="ov")closeModal();};
-
-setInterval(()=>{document.querySelectorAll(".countdown").forEach(c=>{
-  const ends=+c.dataset.ends,left=ends-Date.now(),cd=c.querySelector(".cd");
-  if(left<=0){cd.textContent="CHIUSA";return;}
-  const h=Math.floor(left/3600000),m=Math.floor(left%3600000/60000),s=Math.floor(left%60000/1000);
-  cd.textContent=`${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;});},1000);
-
-["dest","ref","regime","fProv","fSort"].forEach(id=>document.getElementById(id).onchange=()=>{renderTabs();renderBrands();renderGrid();});
-["search","fBudget","fMinMargin"].forEach(id=>document.getElementById(id).oninput=renderGrid);
-["fCert","fFull","fPos"].forEach(id=>document.getElementById(id).onchange=renderGrid);
-
-/* ---------- Boot: load live data from /api/watches, fall back to seed ---------- */
-async function refreshFX(){
-  try{
-    const r=await fetch("https://api.frankfurter.app/latest?base=EUR",{cache:"no-store"});
-    if(!r.ok) return;
-    const j=await r.json();
-    for(const c in FX){ if(c!=="EUR" && j.rates && j.rates[c]) FX[c]=1/j.rates[c]; }
-  }catch(e){ /* niente rete: restano i tassi statici */ }
+  el.onclick=()=>openDetail(w);
+  return el;
 }
+
+let activeTab="occasioni";
+function pool(){
+  let items=DATA.filter(w=>authOk(w)).map(w=>({w,m:metrics(w)})).filter(x=>x.m);
+  if(activeTab==="aste") items=items.filter(x=>(x.w.type||"").startsWith("auction"));
+  else if(activeTab==="occasioni") items=items.filter(x=>!(x.w.type||"").startsWith("auction"));
+  return items;
+}
+function render(){
+  const list=document.getElementById("list"), count=document.getElementById("count");
+  if(activeTab==="oggi"||activeTab==="arena"||activeTab==="altro"){
+    count.textContent="";
+    const names={oggi:["🏠","Oggi","La tua panoramica giornaliera arriva qui."],arena:["🎯","Arena","Confronti testa a testa tra referenze."],altro:["•••","Altro","Impostazioni, preferiti e account."]};
+    const n=names[activeTab];
+    list.innerHTML=`<div class="section-ph"><div class="ic">${n[0]}</div><h3>${n[1]}</h3><p>${n[2]}</p></div>`;
+    return;
+  }
+  const q=document.getElementById("search").value.toLowerCase().trim();
+  const minM=parseFloat(document.getElementById("fMinMargin").value);
+  const budget=parseFloat(document.getElementById("fBudget").value);
+  const prov=document.getElementById("fProv").value;
+  let items=pool().filter(({w,m})=>{
+    if(!w.url)return false;
+    if(q){const r=(w.ref||"")+" "+(w.model||"")+" "+(w.brand||"");if(!r.toLowerCase().includes(q))return false;}
+    if(prov==="eu"&&!isEU(w.country))return false;
+    if(prov==="extra"&&isEU(w.country))return false;
+    if(selectedBrands.size&&!selectedBrands.has(w.brand))return false;
+    if(!isNaN(minM)&&m.margine<minM)return false;
+    if(!isNaN(budget)&&m.landed>budget)return false;
+    return true;
+  });
+  items.sort((a,b)=>{
+    if(SORT==="margin_eur")return b.m.margine-a.m.margine;
+    if(SORT==="sotto")return a.m.sotto-b.m.sotto;
+    if(SORT==="price_asc")return a.m.landed-b.m.landed;
+    return 0; // recent: ordine del feed
+  });
+  const noun=activeTab==="aste"?"aste":"occasioni";
+  const sortTxt={recent:"più recenti",margin_eur:"margine più alto",sotto:"più sotto Chrono24",price_asc:"prezzo crescente"}[SORT];
+  count.textContent=`${items.length} ${noun} · ${sortTxt}`;
+  list.innerHTML="";
+  if(!items.length){list.innerHTML=`<div class="empty"><div class="big">⌚</div><p>Nessun risultato con questi filtri.</p></div>`;return;}
+  items.forEach(({w,m})=>list.appendChild(card(w,m)));
+}
+
+/* ---------- Detail ---------- */
+function openDetail(w){
+  const m=metrics(w), reg=regionOf(w.country);
+  const price=toEUR(priceBasis(w),w.cur);
+  const el=document.getElementById("detailModal");
+  el.innerHTML=`
+    <div class="grip"></div>
+    <h3 style="margin:0 0 2px">${w.brand} ${w.model}</h3>
+    <div style="color:var(--sub);font-size:13.5px;margin-bottom:12px">${w.ref&&w.ref!=="-"?("ref. "+w.ref+" · "):""}${w.seller||w.platform||""} · <span class="${reg.cls}" style="color:${reg.cls==='eu'?'var(--green)':'var(--orange)'}">${reg.txt}</span></div>
+    <div class="mline"><span class="k">Prezzo annuncio</span><span class="v num">${fmt(price)}</span></div>
+    ${m.customs?`<div class="mline"><span class="k">IVA import + spedizione</span><span class="v num">${fmt(m.landed-price)}</span></div>`:``}
+    <div class="mline"><span class="k">${m.customs?"Sbarcato in "+DEST:"Consegnato ("+DEST+")"}</span><span class="v num">${fmt(m.landed)}</span></div>
+    <div class="mline"><span class="k">Valore di mercato</span><span class="v num">${fmt(m.valore)} · affid. ${affid(m.annunci)}</span></div>
+    <div class="mline"><span class="k">Minimo Chrono24</span><span class="v num">${m.minimo?fmt(m.minimo):"—"} · ${m.annunci>0?m.annunci+" annunci":"nessun annuncio"}</span></div>
+    <div class="mline"><span class="k">Rivendita netta (−6,5% − fissi)</span><span class="v num">${fmt((m.minimo||m.valore)*(m.minimo?(1-C24_FEE):EST_FACTOR)-FIXED_COST)}</span></div>
+    <div class="mline sum"><span class="k">Margine stimato</span><span class="v num" style="color:${m.margine>=0?'var(--green)':'var(--red)'}">${m.margine>=0?"+":""}${fmt(m.margine)} · ${m.sotto>0?"+":""}${m.sotto}%</span></div>
+    <a class="gobtn" href="${w.url}" target="_blank" rel="noopener noreferrer">Vai all'annuncio ↗</a>`;
+  document.getElementById("detailOv").classList.add("open");
+}
+
+/* ---------- Sheets ---------- */
+const SORTS=[["recent","Più recenti"],["margin_eur","Margine più alto"],["sotto","Più sotto Chrono24"],["price_asc","Prezzo crescente"]];
+function buildSort(){const c=document.getElementById("sortOpts");c.innerHTML="";
+  SORTS.forEach(([v,t])=>{const d=document.createElement("div");d.className="opt"+(SORT===v?" sel":"");
+    d.innerHTML=`<span>${t}</span><span class="ck">✓</span>`;d.onclick=()=>{SORT=v;closeOv();render();};c.appendChild(d);});}
+function buildBrands(){const el=document.getElementById("brandlist");
+  const brands=[...new Set(DATA.filter(authOk).map(w=>w.brand))].sort();el.innerHTML="";
+  brands.forEach(b=>{const l=document.createElement("label");l.className="chk";
+    l.innerHTML=`<input type="checkbox" ${selectedBrands.has(b)?"checked":""}> ${b}`;
+    l.querySelector("input").onchange=e=>{e.target.checked?selectedBrands.add(b):selectedBrands.delete(b);};el.appendChild(l);});}
+function openOv(id){document.getElementById(id).classList.add("open");}
+function closeOv(){document.querySelectorAll(".ov").forEach(o=>o.classList.remove("open"));}
+
+document.getElementById("sortBtn").onclick=()=>{buildSort();openOv("sortOv");};
+document.getElementById("filterBtn").onclick=()=>{buildBrands();openOv("filterOv");};
+document.getElementById("applyFilters").onclick=()=>{DEST=document.getElementById("fDest").value;closeOv();render();};
+document.getElementById("searchToggle").onclick=()=>document.getElementById("search").focus();
+document.querySelectorAll(".ov").forEach(o=>o.onclick=e=>{if(e.target===o)closeOv();});
+document.getElementById("search").oninput=render;
+document.querySelectorAll(".nav").forEach(b=>b.onclick=()=>{
+  activeTab=b.dataset.tab;document.querySelectorAll(".nav").forEach(n=>n.classList.toggle("active",n===b));
+  window.scrollTo(0,0);render();});
+
+/* ---------- Boot ---------- */
+async function refreshFX(){try{const r=await fetch("https://api.frankfurter.app/latest?base=EUR",{cache:"no-store"});
+  if(!r.ok)return;const j=await r.json();for(const c in FX){if(c!=="EUR"&&j.rates&&j.rates[c])FX[c]=1/j.rates[c];}}catch(e){}}
 async function boot(){
   await refreshFX();
-  try{
-    const r=await fetch("/api/watches",{cache:"no-store"});
-    if(r.ok){
-      const d=await r.json();
-      if(Array.isArray(d)&&d.length){ DATA.length=0; d.forEach(x=>DATA.push(x)); }
-    }
-  }catch(e){ /* nessun backend ancora: resta il dataset seed */ }
-  renderTabs();renderBrands();renderGrid();
+  try{const r=await fetch("/api/watches",{cache:"no-store"});
+    if(r.ok){const d=await r.json();if(Array.isArray(d)&&d.length){DATA.length=0;d.forEach(x=>DATA.push(x));}}}catch(e){}
+  render();
 }
 boot();
 </script>
