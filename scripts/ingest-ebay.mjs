@@ -9,10 +9,14 @@
 import { createClient } from '@supabase/supabase-js';
 
 const EBAY_ACTOR = 'memo23~ebay-search-scraper-ppe';
-const { APIFY_TOKEN, SUPABASE_URL, SUPABASE_SERVICE_KEY,
+const { SUPABASE_URL, SUPABASE_SERVICE_KEY,
         MAX_PER_BRAND = '20', EBAY_MARKET = 'ebay.com' } = process.env;
 
-for (const [k, v] of Object.entries({ APIFY_TOKEN, SUPABASE_URL, SUPABASE_SERVICE_KEY })) {
+// Pool di token Apify: usa APIFY_TOKEN e, se presenti, APIFY_TOKEN_2 / APIFY_TOKEN_3.
+// Quando un token esaurisce il credito, lo scraper passa automaticamente al successivo.
+const TOKENS = [process.env.APIFY_TOKEN, process.env.APIFY_TOKEN_2, process.env.APIFY_TOKEN_3].filter(Boolean);
+if (!TOKENS.length) { console.error('Manca APIFY_TOKEN'); process.exit(1); }
+for (const [k, v] of Object.entries({ SUPABASE_URL, SUPABASE_SERVICE_KEY })) {
   if (!v) { console.error(`Manca la variabile ${k}`); process.exit(1); }
 }
 
@@ -92,7 +96,6 @@ async function loadChrono24Refs() {
 }
 
 async function runBrand(brand) {
-  const url = `https://api.apify.com/v2/acts/${EBAY_ACTOR}/run-sync-get-dataset-items?token=${APIFY_TOKEN}`;
   const body = {
     searchQuery: `${brand} watch`,
     marketplace: EBAY_MARKET,
@@ -103,10 +106,14 @@ async function runBrand(brand) {
     titleMustInclude: brand,
     excludeKeywords: ['strap', 'band', 'parts', 'repair', 'box only', 'manual', 'booklet']
   };
-  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  if (!r.ok) { console.error(`${brand}: HTTP ${r.status}`); return []; }
-  const items = await r.json();
-  return Array.isArray(items) ? items : [];
+  for (let i = 0; i < TOKENS.length; i++) {
+    const url = `https://api.apify.com/v2/acts/${EBAY_ACTOR}/run-sync-get-dataset-items?token=${TOKENS[i]}`;
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (r.ok) { const items = await r.json(); return Array.isArray(items) ? items : []; }
+    if ([401, 402, 403, 429].includes(r.status)) { console.warn(`${brand}: token #${i + 1} esaurito/limite (HTTP ${r.status}), provo il successivo`); continue; }
+    console.error(`${brand}: HTTP ${r.status}`); return [];
+  }
+  console.error(`${brand}: tutti i token esauriti`); return [];
 }
 
 function normalize(raw, brand, idx) {
