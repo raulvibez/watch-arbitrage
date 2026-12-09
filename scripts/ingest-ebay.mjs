@@ -75,24 +75,48 @@ function brandOk(title, brand) {
   return true;
 }
 
-// Mappa 'MARCA|REF' → aggregati Chrono24 {valore, minimo, annunci}, dai dati Chrono24 in DB.
+// Famiglie di modello (per stima quando manca la referenza esatta). Specifiche prima delle generiche.
+const FAMILIES = [
+  'royal oak offshore', 'oyster perpetual', 'lady-datejust', 'sea-dweller', 'yacht-master', 'sky-dweller',
+  'day-date', 'gmt-master', 'gmt master', 'air-king', 'ballon bleu', 'planet ocean', 'aqua terra', 'de ville',
+  'black bay', 'hydroconquest', 'portugieser', 'superocean', 'chronomat', 'navitimer', 'aquatimer', 'da vinci',
+  'portofino', 'ingenieur', 'speedmaster', 'seamaster', 'constellation', 'submariner', 'datejust', 'daytona',
+  'explorer', 'milgauss', 'cellini', 'nautilus', 'aquanaut', 'calatrava', 'royal oak', 'santos', 'panthere',
+  'pasha', 'overseas', 'patrimony', 'traditionnelle', 'fiftysix', 'historiques', 'reverso', 'polaris',
+  'master control', 'pelagos', 'ranger', 'avenger', 'premier', 'top time', 'carrera', 'monaco', 'aquaracer',
+  'formula 1', 'autavia', 'hydroconquest', 'conquest', 'heritage', 'dolcevita', 'luminor', 'radiomir',
+  'submersible', 'tank', 'master', 'pilot', 'spirit'
+];
+function familyKey(text) { const t = (text || '').toLowerCase(); for (const f of FAMILIES) { if (t.includes(f)) return f; } return null; }
+
+// Aggregati Chrono24 dai dati in DB:
+//   map  'marca|REF'      -> {valore, minimo, annunci}  (referenza esatta)
+//   fam  'marca|famiglia' -> {valore, minimo, annunci}  (stima per famiglia di modello)
 async function loadChrono24Refs() {
   const { data, error } = await sb.from('watch_listings').select('payload').eq('source', 'chrono24').limit(5000);
-  if (error) { console.error('Lettura Chrono24 fallita:', error.message); return { map: {}, refsByBrand: {} }; }
+  if (error) { console.error('Lettura Chrono24 fallita:', error.message); return { map: {}, refsByBrand: {}, fam: {} }; }
   const map = {};             // 'marca|REF' -> {valore, minimo, annunci}
   const refsByBrand = {};     // marca -> Set(REF)
+  const famBuckets = {};      // 'marca|famiglia' -> [prezzi]
   for (const r of (data || [])) {
     const p = r.payload; const ref = (p.ref || '').toUpperCase();
     const valore = p.valore || p.c24 || p.media;
+    const b = (p.brand || '').toLowerCase();
     if (ref && ref !== '-' && ref.length >= 4 && valore) {
-      const b = (p.brand || '').toLowerCase();
       map[b + '|' + ref] = { valore, minimo: p.minimo || valore, annunci: p.annunci || 1 };
       (refsByBrand[b] ||= new Set()).add(ref);
     }
+    if (p.price > 0) {
+      const fk = familyKey((p.model || '') + ' ' + (p.title || ''));
+      if (fk) (famBuckets[b + '|' + fk] ||= []).push(p.price);
+    }
   }
+  const median = (arr) => { const a = [...arr].sort((x, y) => x - y); const m = Math.floor(a.length / 2); return a.length % 2 ? a[m] : Math.round((a[m - 1] + a[m]) / 2); };
+  const fam = {};
+  for (const k in famBuckets) { const arr = famBuckets[k]; fam[k] = { valore: median(arr), minimo: Math.min(...arr), annunci: arr.length }; }
   // referenze più lunghe prima: match più specifico
   for (const b in refsByBrand) refsByBrand[b] = [...refsByBrand[b]].sort((a, c) => c.length - a.length);
-  return { map, refsByBrand };
+  return { map, refsByBrand, fam };
 }
 
 async function runBrand(brand) {
@@ -133,6 +157,13 @@ function normalize(raw, brand, idx) {
   if (ref === '-') {
     const ex = refFromText(title);
     if (ex) { ref = ex.toUpperCase(); agg = idx.map[b + '|' + ref] || null; }
+  }
+  // Nessuna media per referenza esatta → stima per famiglia di modello (valore di mercato indicativo).
+  if (!agg) {
+    const fk = familyKey(title);
+    if (fk && idx.fam && idx.fam[b + '|' + fk]) {
+      agg = { valore: idx.fam[b + '|' + fk].valore, minimo: null, annunci: 0 }; // minimo null/annunci 0 → lato sito "Sotto Stima"
+    }
   }
   const c24 = agg ? agg.valore : null;
   const isAuction = /auction/i.test(raw.buyingFormat || '');
